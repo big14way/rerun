@@ -7,15 +7,40 @@ const LABEL = {
   recorded: 'Recorded, not checked',
 };
 
-// Everything written in the report (summary, description, environment and
-// comments) as one lower-case string, or null when it cannot be read.
+// Collects the words and link addresses a person wrote in a rich-text field.
+function written(node, out = []) {
+  if (!node || typeof node !== 'object') return out;
+  if (typeof node.text === 'string') out.push(node.text);
+  for (const key of ['url', 'href']) if (typeof node.attrs?.[key] === 'string') out.push(node.attrs[key]);
+  for (const mark of node.marks ?? []) if (typeof mark.attrs?.href === 'string') out.push(mark.attrs.href);
+  for (const child of node.content ?? []) written(child, out);
+  return out;
+}
+
+// Everything people wrote in the report (summary, description, environment
+// and comments) as one lower-case string, or null when it cannot be read.
 export async function reportText(issueKey) {
   const response = await api
     .asApp()
     .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,environment,comment`);
   if (!response.ok) return null;
   const { fields } = await response.json();
-  return JSON.stringify(fields).toLowerCase();
+  const parts = [String(fields.summary ?? '')];
+  written(fields.description, parts);
+  written(fields.environment, parts);
+  const comments = fields.comment?.comments ?? [];
+  for (const entry of comments) written(entry.body, parts);
+  return parts.join('\n').toLowerCase();
+}
+
+// The text of the newest comment on the work item, or '' when there is none.
+export async function lastCommentText(issueKey) {
+  const response = await api
+    .asApp()
+    .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=1`);
+  if (!response.ok) return '';
+  const { comments } = await response.json();
+  return comments?.[0] ? written(comments[0].body).join(' ') : '';
 }
 
 // Uploads files to the work item in one request.
@@ -65,6 +90,21 @@ export function buildComment(run, steps, fileNames) {
   }
   if (fileNames.length) content.push(paragraph(text(`Attached: ${fileNames.join(', ')}. The run took ${run.seconds} seconds.`)));
   return { type: 'doc', version: 1, content };
+}
+
+// The comment for a report that cannot be replayed yet.
+export function missingComment(what) {
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      paragraph(
+        text('Rerun: Not run. ', [{ type: 'strong' }]),
+        text(`This report cannot be replayed yet. It does not give ${what.join(', or ')}.`),
+      ),
+      paragraph(text('Add that to the description, then assign Rerun again.')),
+    ],
+  };
 }
 
 export async function comment(issueKey, body) {

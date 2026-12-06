@@ -1,5 +1,5 @@
 import { callHost } from './host.js';
-import { attach, buildComment, comment, reportText } from './jira.js';
+import { attach, buildComment, comment, lastCommentText, missingComment, reportText } from './jira.js';
 
 const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }));
 const lines = (steps) =>
@@ -10,18 +10,30 @@ const lines = (steps) =>
 
 const keyOf = (payload) => String(payload.issueKey ?? payload.context?.jira?.issueKey ?? '').trim().toUpperCase();
 const KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+const DONE = 'Finished. This work item needs no more actions from you. Do not call look-at-page, replay-bug or report-missing-details again. Reply to the person with the summary and stop.';
 
 // Rerun opens only addresses that the report itself gives. Returns the
 // reason to refuse, or null when every address in the steps is in the report.
 async function addressProblem(key, steps) {
+  // Once our request for the address is on the work item, there is nothing
+  // left for the agent to do but say so.
+  const asked = (await lastCommentText(key)).startsWith('Rerun: Not run.');
+  const stop = asked
+    ? 'STOP. The work item already has a comment asking for the address. Do not call any action again. ' +
+      'Reply to the person only: "I can\'t reproduce this yet. The report doesn\'t say which page to open. ' +
+      'I left a comment asking for the address."'
+    : 'STOP. Do not call look-at-page or replay-bug again for this work item, and do not try another address. ' +
+      'Call report-missing-details with missingAddress set to true.';
   const hosts = [];
   for (const line of lines(steps)) {
-    const match = line.replace(/`/g, '').match(/^(?:\d+[.)]\s*)?open\s+"?(\S+?)"?$/i);
+    const match = line.replace(/`/g, '').match(/^(?:\d+[.)]\s*)?open\s+(.+)$/i);
     if (!match) continue;
     try {
-      hosts.push(new URL(match[1]).hostname.toLowerCase());
+      const url = new URL(match[1].trim().replace(/^"|"$/g, ''));
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('not web');
+      hosts.push(url.hostname.toLowerCase());
     } catch {
-      // The browser service reports addresses it cannot read.
+      return `"${match[1].trim()}" is not a web address from the report. ${stop}`;
     }
   }
   if (hosts.length === 0) return null;
@@ -29,10 +41,7 @@ async function addressProblem(key, steps) {
   if (report === null) return `Work item ${key} could not be read.`;
   const missing = hosts.find((host) => !report.includes(host));
   if (!missing) return null;
-  return (
-    `The address ${missing} is not written in work item ${key}. Rerun only opens addresses that the report gives. ` +
-    'Do not try another address. Tell the person that the report needs the address of the page where the bug happens.'
-  );
+  return `The address ${missing} is not written in work item ${key}. Rerun only opens addresses that the report gives. ${stop}`;
 }
 
 // Action: run the steps without recording and describe the page.
@@ -96,5 +105,33 @@ export async function replayBug(payload) {
     errorsThePageLogged: run.pageErrors,
     recordingAttached: attached,
     commentAdded: commentStatus === 201,
+    next: DONE,
   };
+}
+
+// Action: the report cannot be replayed as written. Says so on the work item,
+// in fixed words, so the reporter knows what to add.
+export async function reportMissing(payload) {
+  const key = keyOf(payload);
+  if (!KEY.test(key)) return { ok: false, problem: 'Need the work item key, for example MOBL-58.' };
+  const noAddress = payload.missingAddress === true || payload.missingAddress === 'true';
+  const noSteps = payload.missingSteps === true || payload.missingSteps === 'true';
+  log('missing-called', { key, noAddress, noSteps });
+  if (!noAddress && !noSteps) return { ok: false, problem: 'Say what is missing: the address, the steps, or both.' };
+
+  const report = await reportText(key);
+  if (report === null) return { ok: false, problem: `Work item ${key} could not be read.` };
+  if (noAddress && /https?:\/\//.test(report)) {
+    return { ok: false, problem: `Work item ${key} does contain a web address. Use that address in the steps.` };
+  }
+  const what = [
+    noAddress ? 'the address of the page where the bug happens (starting with https://)' : null,
+    noSteps ? 'what the reporter did on the page before the bug showed' : null,
+  ].filter(Boolean);
+  const summary = `Not run. The report does not give ${what.join(', or ')}. A comment asking for it is on ${key}.`;
+  // Ask once. If our request is still the newest comment, do not repeat it.
+  if ((await lastCommentText(key)).startsWith('Rerun: Not run.')) return { ok: true, summary, next: DONE };
+  const status = await comment(key, missingComment(what));
+  log('missing', { key, noAddress, noSteps, status });
+  return { ok: status === 201, summary, next: DONE };
 }
