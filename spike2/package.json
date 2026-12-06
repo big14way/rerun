@@ -1,0 +1,8 @@
+{
+  "name": "rerun-plain-spike",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forge/api": "^8.5.1"
+  }
+}
