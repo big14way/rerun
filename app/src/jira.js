@@ -118,34 +118,43 @@ export async function comment(issueKey, body) {
   return response.status;
 }
 
-// How many times the agent has looked at the page for this work item in the
-// current attempt. Kept on the work item itself (an entity property), so no
-// extra storage is needed. An attempt older than ten minutes starts again.
-const LOOKS = 'rerun-looks';
-const ATTEMPT_MS = 10 * 60 * 1000;
-
-export async function countLook(issueKey) {
-  let count = 0;
-  let since = Date.now();
-  const response = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${LOOKS}`);
-  if (response.ok) {
-    const { value } = await response.json();
-    if (value && Date.now() - value.since < ATTEMPT_MS) ({ count, since } = value);
-  }
-  count += 1;
-  await saveLooks(issueKey, { count, since });
-  return count;
+// Small notes Rerun keeps on the work item itself (entity properties), so no
+// extra storage is needed.
+async function readNote(issueKey, name) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${name}`);
+  if (!response.ok) return null;
+  return (await response.json()).value ?? null;
 }
 
-export const resetLooks = (issueKey) => saveLooks(issueKey, { count: 0, since: 0 });
-
-async function saveLooks(issueKey, value) {
-  await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${LOOKS}`, {
+async function writeNote(issueKey, name, value) {
+  await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${name}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(value),
   });
 }
+
+// How many times the agent has looked at the page for this work item in the
+// current attempt. An attempt older than ten minutes starts again.
+const LOOKS = 'rerun-looks';
+const ATTEMPT_MS = 10 * 60 * 1000;
+
+export async function countLook(issueKey) {
+  const note = await readNote(issueKey, LOOKS);
+  const fresh = note && Date.now() - note.since < ATTEMPT_MS;
+  const next = { count: (fresh ? note.count : 0) + 1, since: fresh ? note.since : Date.now() };
+  await writeNote(issueKey, LOOKS, next);
+  return next.count;
+}
+
+export const resetLooks = (issueKey) => writeNote(issueKey, LOOKS, { count: 0, since: 0 });
+
+// The replay now running, or just finished, for this work item. Jira's agent
+// sometimes calls an action a second time while the first call is still at
+// work; this is how the second call finds out.
+const RUN = 'rerun-run';
+export const readRun = (issueKey) => readNote(issueKey, RUN);
+export const writeRun = (issueKey, value) => writeNote(issueKey, RUN, value);
 
 // The id of the work type to file a bug as: "Bug" when the space has one,
 // otherwise its first ordinary work type. Null when the space cannot be used.

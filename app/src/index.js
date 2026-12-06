@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { openTargets, unlistedHost } from './guard.js';
 import { callHost } from './host.js';
 import {
@@ -9,8 +10,10 @@ import {
   createWorkItem,
   lastCommentText,
   missingComment,
+  readRun,
   reportText,
   resetLooks,
+  writeRun,
 } from './jira.js';
 import { SAMPLES, sampleDescription } from './samples.js';
 
@@ -24,6 +27,8 @@ const lines = (steps) =>
 const keyOf = (payload) => String(payload.issueKey ?? payload.context?.jira?.issueKey ?? '').trim().toUpperCase();
 const KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 const MAX_LOOKS = 6;
+const SAME_RUN_MS = 2 * 60 * 1000;
+const RUNNING_MS = 30 * 1000;
 const DONE = 'Finished. This work item needs no more actions from you. Do not call look-at-page, replay-bug or report-missing-details again. Reply to the person with the summary and stop.';
 
 // Rerun opens only addresses that the report itself gives. Returns the
@@ -75,6 +80,7 @@ export async function lookAtPage(payload) {
   return {
     ok: true,
     looksLeft: MAX_LOOKS - looks,
+    caution: result.caution ?? undefined,
     steps: result.steps.map((step) => ({ step: step.text, result: step.ok ? step.note : `FAILED: ${step.note}` })),
     stepsNotRun: result.stepsNotRun,
     pageNow: result.screen,
@@ -94,9 +100,31 @@ export async function replayBug(payload) {
     return { ok: false, problem: refused };
   }
 
+  // The same steps, asked for again while they are running or just after:
+  // do not record and comment twice.
+  const hash = createHash('sha256').update(lines(payload.steps).join('\n')).digest('hex').slice(0, 16);
+  const earlier = await readRun(key);
+  // A call that never finished (Jira stops a function after 25 seconds) only
+  // counts as running for half a minute.
+  const age = started - (earlier?.startedAt ?? 0);
+  if (earlier?.hash === hash && age < (earlier.done ? SAME_RUN_MS : RUNNING_MS)) {
+    log('run-repeat', { key, done: earlier.done === true });
+    return earlier.done
+      ? { ok: true, verdict: earlier.verdict, summary: earlier.summary, commentAdded: true, next: DONE }
+      : {
+          ok: true,
+          summary: 'This replay is already running. Its result will be on the work item as a comment in a few seconds.',
+          next: DONE,
+        };
+  }
+  await writeRun(key, { hash, startedAt: started, done: false });
+
   const run = await callHost('/api/run', payload.steps);
   log('run', { key, ms: Date.now() - started, ok: run.ok, verdict: run.verdict, problem: run.problem, steps: lines(payload.steps) });
-  if (!run.ok) return run;
+  if (!run.ok) {
+    await writeRun(key, { hash: '', startedAt: 0, done: true });
+    return run;
+  }
 
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
   const files = [];
@@ -112,6 +140,14 @@ export async function replayBug(payload) {
   const commentStatus = await comment(key, buildComment(run, lines(payload.steps), attached ? files.map((file) => file.name) : []));
   log('comment', { key, status: commentStatus, ms: Date.now() - started });
   await resetLooks(key);
+  // Only a run whose comment reached the work item counts as done; otherwise
+  // the same steps may be run again.
+  await writeRun(
+    key,
+    commentStatus === 201
+      ? { hash, startedAt: started, done: true, verdict: run.verdict, summary: run.summary }
+      : { hash: '', startedAt: 0, done: true },
+  );
 
   return {
     ok: true,

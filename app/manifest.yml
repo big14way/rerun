@@ -55,6 +55,14 @@ modules:
            Then read your check back as a sentence ("it is a bug if the page shows
            X" or "it is a bug if the page does not show X") and make sure it says
            what the reporter complained about, not the opposite.
+           The check must be able to tell the bug from no bug: ask yourself what
+           the page would show if the bug were fixed, and choose steps and words
+           for which the answer is different. Words that are on the page before
+           any step is run prove nothing; if look-at-page returns a caution
+           saying so, choose other words.
+           Do not change the steps or the check just to make the result come out
+           as reproduced. If your steps follow the report and the check says the
+           bug is not there, that is the answer.
            Keep the quoted text short and exact, for example "NaN". If the report
            gives no result that can be checked as text, leave the check out.
 
