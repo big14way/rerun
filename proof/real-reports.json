@@ -1,0 +1,62 @@
+[
+  {
+    "id": "R1",
+    "tracker": "https://github.com/Choices-js/Choices/issues/1247",
+    "title": "\"No choices to choose from\" message doesn't get removed",
+    "filedOn": "2024-12-27",
+    "trackerState": "closed as a duplicate of #1212, which was fixed",
+    "page": "https://choices-js.github.io/Choices/",
+    "addressAddedByUs": false,
+    "summary": "In the multiple select with remove buttons, select every choice, remove one, open the list again: the \"No choices to choose from\" message is said to stay.",
+    "expected": "not-reproduced",
+    "handCheck": "6 Dec 2026, by hand in a desktop browser: after removing one item the list shows only that choice and the message is gone. Fixed on the live page."
+  },
+  {
+    "id": "R2",
+    "tracker": "https://github.com/JedWatson/react-select/issues/5774",
+    "title": "Creatable Select shows \"no options\" if created option is selected then retyped",
+    "filedOn": "2023-10-13",
+    "trackerState": "open",
+    "page": "https://react-select.com/creatable",
+    "addressAddedByUs": false,
+    "summary": "Create a new option in the Creatable example, then type the same text again: the menu says \"No options\".",
+    "expected": "reproduced",
+    "handCheck": "6 Dec 2026, by hand: created \"zebra\", typed \"zebra\" again, the menu showed \"No options\". Still there."
+  },
+  {
+    "id": "R3",
+    "tracker": "https://github.com/tastejs/todomvc/issues/1869",
+    "title": "jQuery: after clearing completed todos, filter is always back to 'all'",
+    "filedOn": "2018-03-27",
+    "trackerState": "closed as fixed",
+    "page": "https://todomvc.com/examples/jquery/dist/",
+    "addressAddedByUs": true,
+    "summary": "In the jQuery example, choose a filter and click \"Clear completed\": the list goes back to All.",
+    "expected": "reproduced",
+    "handCheck": "6 Dec 2026, by hand: two todos, one completed, Completed filter, Clear completed. The list switched to All and showed the active todo. Still there on the live page."
+  },
+  {
+    "id": "R4",
+    "tracker": "https://github.com/alphagov/govuk-frontend/issues/1104",
+    "title": "Character count component counts code points, not characters",
+    "filedOn": "2018-12-21",
+    "trackerState": "closed; the fix is a setting that this example page does not turn on",
+    "page": "https://design-system.service.gov.uk/components/character-count/default/index.html",
+    "addressAddedByUs": true,
+    "summary": "Typing an emoji into the character count field uses up more than one character of the limit (\"cat\" plus one emoji counts as 5).",
+    "expected": "reproduced",
+    "handCheck": "6 Dec 2026, by hand: typed \"cat\" and a cat emoji, the page said \"You have 195 characters remaining\". Still there on this example."
+  },
+  {
+    "id": "R5",
+    "tracker": "https://github.com/Choices-js/Choices/issues/895",
+    "title": "Results contain unexpected results",
+    "filedOn": "2020-08-29",
+    "trackerState": "closed with no code change",
+    "page": "https://choices-js.github.io/Choices/",
+    "addressAddedByUs": true,
+    "summary": "In the Cities select, typing \"lo\" also lists cities that do not contain \"lo\", such as Leeds.",
+    "expected": "reproduced",
+    "handCheck": "6 Dec 2026, by hand: typed \"lo\" in Cities, the list showed London, Leeds, Sheffield and Newcastle. Still there. Note: \"Leeds\" is in the list before typing too, so a plain text check cannot tell the two apart."
+  }
+]

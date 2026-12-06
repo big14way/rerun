@@ -9,6 +9,7 @@ This folder holds the test of Rerun on 25 bug reports, run through the real app 
   full steps, names the reporter got wrong, a step left out, a one-line complaint, bugs that are not
   there, and one report with no web address.
 - `real-reports.json`: 5 bug reports that other people filed in public trackers against public web pages.
+  How they were chosen is at the end of this page.
 
 Each report has an expected result, written down and committed **before** the report was run:
 
@@ -32,3 +33,27 @@ A report counts as right only when the result in Rerun's comment equals the expe
 is run once. A second run is made only when the first did not finish (no comment at all), and that is
 recorded. Wrong results are listed in `RESULTS.md` with the step and the reason. A "Reproduced" on a bug
 that is not there is the worst kind of error and is listed first.
+
+## How the five public reports were chosen
+
+A search of public trackers (TodoMVC, Choices.js, react-select, OpenStreetMap, GOV.UK Frontend, htmx,
+Bootstrap, MUI and others) produced ten candidates, ordered by how well they met these conditions: a real
+report with a permanent link; a page that is public today with no login; steps made of ordinary actions;
+a wrong result that shows as text; not specific to one browser other than Chrome.
+
+From that list we took the first five, in order, that passed two more tests:
+
+1. Rerun has the actions the steps need (no double-click) and the wrong result can be seen as text anywhere
+   on the page. This removed Bootstrap #42340 and MUI #38022 (the text is also elsewhere on the page) and
+   TodoMVC #1801 (needs a double-click).
+2. We could do the steps by hand first, in an ordinary browser, to know the true answer before Rerun ran.
+   OpenStreetMap #4950 and htmx #715 were dropped here: on the day, their pages would not finish loading
+   on the network we checked from. That says nothing about Rerun either way.
+
+The expected result of each report is what we saw by hand, not what the tracker says. Two of the five are
+marked fixed in their trackers but still happen on the live example pages.
+
+Each work item contained the report's own title and text as filed. Where the report did not give a web
+address (R3, R4) or gave one that no longer exists (R5), we added one line, "Page:" and the address,
+because Rerun only opens addresses that are written in the work item. `real-reports.json` holds a link and
+a one-line summary of each report, not its text.
