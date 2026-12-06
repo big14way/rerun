@@ -46,6 +46,13 @@ modules:
            - the report says wrong text appears: bug if text "that text"
            - the report says something expected never appears: bug if no text "the
              expected text"
+           - the report says something disappears or is removed that should have
+             stayed: bug if no text "the thing that went"
+           - the report says something is still there that should have gone:
+             bug if text "the thing that stayed"
+           Then read your check back as a sentence ("it is a bug if the page shows
+           X" or "it is a bug if the page does not show X") and make sure it says
+           what the reporter complained about, not the opposite.
            Keep the quoted text short and exact, for example "NaN". If the report
            gives no result that can be checked as text, leave the check out.
 
