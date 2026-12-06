@@ -52,6 +52,7 @@ async function readTree(client) {
       const unnamed = !given && CONTROL_ROLES.has(role) && role !== 'option';
       out.push({
         role,
+        unnamed,
         name: unnamed ? `unnamed ${role}` : given,
         value: node.value?.value === undefined ? undefined : String(node.value.value),
         disabled: flag('disabled') === true,
@@ -62,7 +63,50 @@ async function readTree(client) {
     const children = (node.childIds ?? []).map((id) => byId.get(id)).filter(Boolean);
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
   }
+  await borrowLabels(client, out.filter((node) => node.unnamed && node.backendId).slice(0, 40));
   return out;
+}
+
+// The label a person would read as belonging to a control the page left
+// without a name. Runs inside the page, with the control as `this`.
+function labelNearby() {
+  if (!(this instanceof Element)) return '';
+  const read = (el) => (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  // A label the page points at something inside this control: widgets often
+  // wrap the real field and hide it.
+  const ids = [...this.querySelectorAll('[id]')].map((el) => el.id).filter(Boolean).slice(0, 20);
+  for (const id of ids) {
+    const label = document.querySelector(`label[for="${CSS.escape(id)}"]`);
+    if (label && read(label)) return read(label);
+  }
+  // A label wrapped around it.
+  const around = this.closest('label');
+  if (around && read(around)) return read(around);
+  // A label right beside it that points at nothing else.
+  const free = (el) => el && el.tagName === 'LABEL' && !el.htmlFor && read(el);
+  return free(this.nextElementSibling) || free(this.previousElementSibling) || '';
+}
+
+// Gives unnamed controls the name of the label that visibly belongs to them,
+// so "Cities" can be clicked even when the page never tied the two together.
+// The rest stay "unnamed <role>".
+async function borrowLabels(client, nodes) {
+  await Promise.all(
+    nodes.map(async (node) => {
+      try {
+        const { object } = await client.send('DOM.resolveNode', { backendNodeId: node.backendId });
+        const { result } = await client.send('Runtime.callFunctionOn', {
+          objectId: object.objectId,
+          functionDeclaration: labelNearby.toString(),
+          returnByValue: true,
+        });
+        const label = String(result?.value ?? '').replace(/\s+/g, ' ').trim();
+        if (label) node.name = label.slice(0, 80);
+      } catch {
+        // The node went away while we were reading; it keeps its plain name.
+      }
+    }),
+  );
 }
 
 const describe = (node) => `${node.role} "${node.name}"`;

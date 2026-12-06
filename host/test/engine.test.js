@@ -131,3 +131,14 @@ test('text split across inline elements still reads as one phrase', async () => 
   const out = await go(['open SHOP/pages/hidden', 'bug if text "Always here: Sheffield."']);
   assert.equal(out.verdict, 'reproduced', out.summary);
 });
+
+test('an unnamed control takes the name of the label that belongs to it', async () => {
+  const widget = await go(['open SHOP/pages/labels', 'click "Cities"', 'bug if text "Cities was opened"']);
+  assert.equal(widget.verdict, 'reproduced', widget.summary);
+  const box = await go(['open SHOP/pages/labels', 'click "walk the dog"', 'bug if text "Ticked walk the dog"']);
+  assert.equal(box.verdict, 'reproduced', box.summary);
+  const controls = box.screen.controls.join('; ');
+  assert.ok(controls.includes('combobox "Cities"'), controls);
+  assert.ok(controls.includes('checkbox "buy milk"'), controls);
+  assert.ok(controls.includes('button "unnamed button"'), controls);
+});
