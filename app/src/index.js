@@ -1,5 +1,5 @@
 import { callHost } from './host.js';
-import { attach, buildComment, comment, lastCommentText, missingComment, reportText } from './jira.js';
+import { attach, buildComment, comment, countLook, lastCommentText, missingComment, reportText, resetLooks } from './jira.js';
 
 const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }));
 const lines = (steps) =>
@@ -10,6 +10,7 @@ const lines = (steps) =>
 
 const keyOf = (payload) => String(payload.issueKey ?? payload.context?.jira?.issueKey ?? '').trim().toUpperCase();
 const KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+const MAX_LOOKS = 6;
 const DONE = 'Finished. This work item needs no more actions from you. Do not call look-at-page, replay-bug or report-missing-details again. Reply to the person with the summary and stop.';
 
 // Rerun opens only addresses that the report itself gives. Returns the
@@ -54,11 +55,23 @@ export async function lookAtPage(payload) {
     log('look-refused', { key, steps: lines(payload.steps) });
     return { ok: false, problem: refused };
   }
+  const looks = await countLook(key);
+  if (looks > MAX_LOOKS) {
+    log('look-capped', { key, looks });
+    return {
+      ok: false,
+      problem:
+        `You have looked ${MAX_LOOKS} times, which is the limit for one work item. Do not call look-at-page again. ` +
+        'Call replay-bug now with the steps you have. Where the page had nothing matching what the reporter ' +
+        'described, keep the step as the reporter wrote it.',
+    };
+  }
   const result = await callHost('/api/look', payload.steps);
-  log('look', { ms: Date.now() - started, ok: result.ok, verdict: result.verdict, problem: result.problem, steps: lines(payload.steps), key });
-  if (!result.ok) return result;
+  log('look', { ms: Date.now() - started, ok: result.ok, verdict: result.verdict, problem: result.problem, steps: lines(payload.steps), key, looks });
+  if (!result.ok) return { ...result, looksLeft: MAX_LOOKS - looks };
   return {
     ok: true,
+    looksLeft: MAX_LOOKS - looks,
     steps: result.steps.map((step) => ({ step: step.text, result: step.ok ? step.note : `FAILED: ${step.note}` })),
     stepsNotRun: result.stepsNotRun,
     pageNow: result.screen,
@@ -95,6 +108,7 @@ export async function replayBug(payload) {
   }
   const commentStatus = await comment(key, buildComment(run, lines(payload.steps), attached ? files.map((file) => file.name) : []));
   log('comment', { key, status: commentStatus, ms: Date.now() - started });
+  await resetLooks(key);
 
   return {
     ok: true,
