@@ -187,35 +187,67 @@ async function overlay(page, { caption, tone, ping } = {}) {
     .catch(() => {});
 }
 
-async function settle(page) {
+// Waits for the page to come to rest after an action, but never longer than
+// `maxMs`: a page that keeps loading must not eat the whole run.
+async function settle(page, maxMs = 6000) {
+  const end = Date.now() + Math.max(300, maxMs);
   await sleep(120);
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
+  while (Date.now() < end) {
     const state = await page.evaluate(() => document.readyState).catch(() => 'loading');
     if (state === 'complete') break;
     await sleep(100);
   }
-  await page.waitForNetworkIdle({ idleTime: 200, timeout: 2500 }).catch(() => {});
+  const idle = Math.min(2500, end - Date.now());
+  if (idle > 250) await page.waitForNetworkIdle({ idleTime: 200, timeout: idle }).catch(() => {});
+}
+
+// The words a person could read on the page right now, block by block. Text
+// that is in the page but hidden (a closed menu, the options of a select, a
+// see-through element) is left out: a check must not pass on words nobody
+// can see. Runs inside the page.
+function visibleText() {
+  const shown = (el) =>
+    typeof el.checkVisibility === 'function' ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true;
+  const blockOf = (el) => {
+    for (let at = el; at; at = at.parentElement) {
+      if (!getComputedStyle(at).display.startsWith('inline')) return at;
+    }
+    return null;
+  };
+  const parts = [];
+  const range = document.createRange();
+  const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_TEXT);
+  let lastBlock = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.nodeValue.trim()) continue;
+    const el = node.parentElement;
+    if (!el || el.closest('script, style, noscript, template, option, optgroup, title')) continue;
+    if (!shown(el)) continue;
+    range.selectNodeContents(node);
+    if (range.getClientRects().length === 0) continue;
+    const block = blockOf(el);
+    if (block !== lastBlock && parts.length) parts.push('\n');
+    parts.push(node.nodeValue);
+    lastBlock = block;
+  }
+  for (const el of document.querySelectorAll('input, textarea, select')) {
+    if (el.type === 'password' || el.type === 'hidden' || !shown(el)) continue;
+    const value = el.tagName === 'SELECT' ? (el.selectedOptions[0]?.text ?? '') : el.value;
+    if (value) parts.push('\n', value);
+  }
+  return parts.join('');
 }
 
 // Everything a person could read on the page, for the checks.
 async function readableText(page, dialogs) {
-  const text = await page
-    .evaluate(() => {
-      const parts = [document.title, document.body?.innerText ?? ''];
-      for (const el of document.querySelectorAll('input, textarea, select')) {
-        if (el.type === 'password' || el.type === 'hidden') continue;
-        parts.push(el.tagName === 'SELECT' ? (el.selectedOptions[0]?.text ?? '') : el.value);
-      }
-      return parts.join('\n');
-    })
-    .catch(() => '');
-  return norm(`${text}\n${dialogs.join('\n')}`);
+  const text = await page.evaluate(visibleText).catch(() => '');
+  const title = await page.title().catch(() => '');
+  return norm(`${title}\n${text}\n${dialogs.join('\n')}`);
 }
 
 async function describeScreen(page, client) {
   const tree = await readTree(client).catch(() => []);
-  const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+  const text = await page.evaluate(visibleText).catch(() => '');
   return {
     title: await page.title().catch(() => ''),
     address: page.url(),
@@ -266,7 +298,10 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
     const recorder = record ? new Recorder(client) : null;
     if (recorder) await recorder.start();
 
+    let baseline = null;
+    let actedSinceOpen = false;
     const perform = async (step) => {
+      if (!['open', 'check', 'wait'].includes(step.kind)) actedSinceOpen = true;
       if (step.kind === 'open') {
         const problem = await addressProblem(step.url, { allowLocal });
         if (problem) throw new StepError(`cannot open ${step.url}: ${problem}`);
@@ -277,7 +312,11 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
           throw new StepError(`could not open ${step.url}: ${String(error?.message ?? error).split('\n')[0]}`);
         }
         if (response && response.status() >= 400) throw new StepError(`${step.url} answered ${response.status()}`);
-        await settle(page);
+        await settle(page, Math.min(6000, left()));
+        // What the page showed before anything was done to it. A check that
+        // was already true here proves little.
+        if (baseline === null) baseline = await readableText(page, dialogs);
+        actedSinceOpen = false;
         return `opened "${await page.title()}"`;
       }
       if (step.kind === 'wait') {
@@ -290,7 +329,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         } catch {
           throw new StepError(`"${step.key}" is not a key I can press`);
         }
-        await settle(page);
+        await settle(page, Math.min(6000, left()));
         return `pressed ${step.key}`;
       }
       if (step.kind === 'check') {
@@ -302,7 +341,12 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
           shown = (await readableText(page, dialogs)).includes(want);
         }
         const bugSeen = step.absent ? !shown : shown;
-        return { bugSeen, note: shown ? `the page shows "${step.value}"` : `the page does not show "${step.value}"` };
+        const already = !step.absent && shown && actedSinceOpen && (baseline ?? '').includes(want);
+        return {
+          bugSeen,
+          already,
+          note: shown ? `the page shows "${step.value}"` : `the page does not show "${step.value}"`,
+        };
       }
 
       const tree = await readTree(client);
@@ -316,7 +360,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
           await overlay(page, {});
         }
         await page.mouse.click(point.x, point.y);
-        await settle(page);
+        await settle(page, Math.min(6000, left()));
         return `clicked ${describe(node)}`;
       }
       if (step.kind === 'type') {
@@ -329,7 +373,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         });
         if (step.value === '') await page.keyboard.press('Backspace');
         else await page.keyboard.type(step.value, { delay: 15 });
-        await settle(page);
+        await settle(page, Math.min(6000, left()));
         return `typed "${step.value}" into ${describe(node)}`;
       }
       if (step.kind === 'select') {
@@ -356,14 +400,14 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         if (outcome === 'not-a-select') {
           const point = await centreOf(client, node);
           await page.mouse.click(point.x, point.y);
-          await settle(page);
+          await settle(page, Math.min(6000, left()));
           const option = pick(await readTree(client), step.value, { roles: new Set(['option', 'menuitem']) });
           const at = await centreOf(client, option);
           await page.mouse.click(at.x, at.y);
         } else if (String(outcome).startsWith('missing:')) {
           throw new StepError(`${describe(node)} has no option "${step.value}". Its options: ${outcome.slice(8)}`);
         }
-        await settle(page);
+        await settle(page, Math.min(6000, left()));
         return `chose "${step.value}" in ${describe(node)}`;
       }
       throw new StepError('this kind of step is not supported');
@@ -384,7 +428,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
       try {
         const done = await perform(step);
         if (step.kind === 'check') {
-          results.push({ n, text: step.text, ok: true, check: true, bugSeen: done.bugSeen, note: done.note });
+          results.push({ n, text: step.text, ok: true, check: true, bugSeen: done.bugSeen, already: done.already, note: done.note });
           if (recorder) {
             await overlay(page, { caption: `${n}. Check: ${done.note}`, tone: done.bugSeen ? 'bad' : 'good' });
             await recorder.hold(1.1);
@@ -407,6 +451,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
     const checks = results.filter((r) => r.check);
     let verdict;
     let summary;
+    let caution = null;
     if (failed) {
       verdict = 'could-not-run';
       summary = `Could not run step ${failed.n} (${steps[failed.n - 1].text}): ${failed.reason}.`;
@@ -416,6 +461,13 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
     } else if (checks.every((c) => c.bugSeen)) {
       verdict = 'reproduced';
       summary = `Reproduced. After step ${checks.at(-1).n - 1}, ${checks.at(-1).note}.`;
+      // Every check was already true when the page first opened: say so.
+      if (checks.every((c) => c.already)) {
+        caution =
+          'Caution: those words were already on the page before any step was run, so this result does not ' +
+          'show that the steps caused them. Watch the recording.';
+        summary += ` ${caution}`;
+      }
     } else {
       const miss = checks.find((c) => !c.bugSeen);
       verdict = 'not-reproduced';
@@ -427,7 +479,8 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
       ok: true,
       verdict,
       summary,
-      steps: results.map(({ check, ...rest }) => rest),
+      caution,
+      steps: results.map(({ check, already, ...rest }) => rest),
       stepsNotRun: steps.length - results.length,
       screen,
       pageErrors,

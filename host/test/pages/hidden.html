@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hidden words</title>
+<h1>Hidden words</h1>
+<p>Always here: <b>Sheffield</b>.</p>
+<select style="opacity:0;position:absolute"><option>Leeds</option><option>London</option></select>
+<div id="menu" style="display:none"><div>Leeds</div><div>Newcastle</div></div>
+<p style="visibility:hidden">Bradford</p>
+<label for="city">City</label> <input id="city">
+<button id="open">Open list</button>
+<script>
+  document.getElementById('open').addEventListener('click', () => {
+    document.getElementById('menu').style.display = 'block';
+  });
+</script>

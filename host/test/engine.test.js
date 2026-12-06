@@ -108,3 +108,26 @@ test('controls the page gave no name can still be used', async () => {
   assert.equal(out.verdict, 'reproduced', out.summary);
   assert.ok(out.screen.controls.includes('textbox "unnamed textbox" number 1'), out.screen.controls.join('; '));
 });
+
+test('words that are in the page but hidden do not count as shown', async () => {
+  const hidden = await go(['open SHOP/pages/hidden', 'type "x" into "City"', 'bug if text "Leeds"']);
+  assert.equal(hidden.verdict, 'not-reproduced', hidden.summary);
+  const invisible = await go(['open SHOP/pages/hidden', 'bug if text "Bradford"']);
+  assert.equal(invisible.verdict, 'not-reproduced', invisible.summary);
+  const opened = await go(['open SHOP/pages/hidden', 'click "Open list"', 'bug if text "Leeds"']);
+  assert.equal(opened.verdict, 'reproduced', opened.summary);
+  assert.equal(opened.caution, null);
+});
+
+test('a check that was already true before the steps carries a caution', async () => {
+  const out = await go(['open SHOP/pages/hidden', 'click "Open list"', 'bug if text "Sheffield"']);
+  assert.equal(out.verdict, 'reproduced');
+  assert.match(out.summary, /Caution: those words were already on the page/);
+  const plain = await go(['open SHOP/pages/hidden', 'bug if text "Sheffield"']);
+  assert.equal(plain.caution, null, 'a bug visible on opening the page needs no caution');
+});
+
+test('text split across inline elements still reads as one phrase', async () => {
+  const out = await go(['open SHOP/pages/hidden', 'bug if text "Always here: Sheffield."']);
+  assert.equal(out.verdict, 'reproduced', out.summary);
+});
