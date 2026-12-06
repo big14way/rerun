@@ -1,5 +1,17 @@
 import { callHost } from './host.js';
-import { attach, buildComment, comment, countLook, lastCommentText, missingComment, reportText, resetLooks } from './jira.js';
+import {
+  attach,
+  bugTypeId,
+  buildComment,
+  comment,
+  countLook,
+  createWorkItem,
+  lastCommentText,
+  missingComment,
+  reportText,
+  resetLooks,
+} from './jira.js';
+import { SAMPLES, sampleDescription } from './samples.js';
 
 const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }));
 const lines = (steps) =>
@@ -148,4 +160,33 @@ export async function reportMissing(payload) {
   const status = await comment(key, missingComment(what));
   log('missing', { key, noAddress, noSteps, status });
   return { ok: status === 201, summary, next: DONE };
+}
+
+// Action: file the three sample bug reports in a space, for a first try.
+export async function fileSamples(payload) {
+  const fromKey = keyOf(payload).split('-')[0];
+  const projectKey = String(payload.projectKey ?? payload.context?.jira?.projectKey ?? fromKey ?? '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]+$/.test(projectKey)) {
+    return { ok: false, problem: 'Need the key of the space to file the sample bugs in, for example MOBL. Ask the person which space to use.' };
+  }
+  const typeId = await bugTypeId(projectKey);
+  if (!typeId) return { ok: false, problem: `Space ${projectKey} was not found, or Rerun may not create work items in it.` };
+
+  const filed = [];
+  for (const sample of SAMPLES) {
+    const made = await createWorkItem(projectKey, typeId, sample.summary, sampleDescription(sample));
+    if (made.problem) {
+      log('samples-failed', { projectKey, problem: made.problem });
+      return { ok: false, problem: `Could not create a work item in ${projectKey}. ${made.problem}`, filedSoFar: filed };
+    }
+    filed.push({ key: made.key, summary: sample.summary, whatToExpect: `Rerun should find that this one ${sample.expect}.` });
+  }
+  log('samples', { projectKey, keys: filed.map((item) => item.key) });
+  return {
+    ok: true,
+    filed,
+    next:
+      'Finished. Do not call any other action. Tell the person the three work item keys, and that on each one ' +
+      'they can click Agents, pick Rerun and confirm once to see it replayed.',
+  };
 }

@@ -146,3 +146,26 @@ async function saveLooks(issueKey, value) {
     body: JSON.stringify(value),
   });
 }
+
+// The id of the work type to file a bug as: "Bug" when the space has one,
+// otherwise its first ordinary work type. Null when the space cannot be used.
+export async function bugTypeId(projectKey) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`);
+  if (!response.ok) return null;
+  const body = await response.json();
+  const types = (body.issueTypes ?? body.values ?? []).filter((type) => !type.subtask);
+  const bug = types.find((type) => type.name.toLowerCase() === 'bug');
+  return (bug ?? types.find((type) => type.hierarchyLevel === 0) ?? types[0])?.id ?? null;
+}
+
+// Creates one work item. Returns { key } or { problem }.
+export async function createWorkItem(projectKey, typeId, summary, description) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { project: { key: projectKey }, issuetype: { id: typeId }, summary, description } }),
+  });
+  if (response.status === 201) return { key: (await response.json()).key };
+  const text = await response.text();
+  return { problem: `Jira answered ${response.status}: ${text.slice(0, 200)}` };
+}

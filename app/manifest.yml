@@ -68,16 +68,23 @@ modules:
           bug if text "words shown only when the bug happens"
           bug if no text "words that are missing when the bug happens"
 
+        If the person asks for sample bugs to try you on, call file-sample-bugs
+        with the key of the space they name (or the space of the current work
+        item), and tell them the keys it returned. Do not replay those samples
+        yourself unless asked.
+
         Every run starts in a fresh browser at the first step, so each call must
         contain all the steps from "open" onwards. Only public web pages can be
         opened. Pages that need a login are not supported yet; say so if the report
         needs one.
       conversationStarters:
         - Reproduce the bug in this work item
+        - File three sample bugs for me to try
       actions:
         - look-at-page
         - replay-bug
         - report-missing-details
+        - file-sample-bugs
   action:
     - key: look-at-page
       name: Look at the page
@@ -145,7 +152,23 @@ modules:
           type: boolean
           required: true
           description: True when the report does not say what the reporter did.
+    - key: file-sample-bugs
+      name: File three sample bugs
+      function: samples-fn
+      actionVerb: CREATE
+      description: >
+        Creates three sample bug work items in a Jira space, written against
+        Rerun's public demo shop, so the person can try Rerun at once. One
+        reproduces, one cannot be run as written, one does not reproduce.
+      inputs:
+        projectKey:
+          title: Space key
+          type: string
+          required: true
+          description: Key of the Jira space to create the three work items in, for example MOBL.
   function:
+    - key: samples-fn
+      handler: index.fileSamples
     - key: missing-fn
       handler: index.reportMissing
     - key: look-fn
