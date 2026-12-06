@@ -3,36 +3,88 @@
 Assign a bug ticket to Rerun in Jira and it replays the reported steps in a real browser, then attaches the
 screen recording or says exactly where it could not reproduce.
 
-Built for Atlassian Codegeist 2026 (Apps for Software Teams, Best Agents). Work in progress.
+A Forge app with a Rovo agent, built for Atlassian Codegeist 2026 (Apps for Software Teams, Best Agents).
+
+## The problem
+
+A bug report arrives as a few lines of free text. Before anyone can fix it, somebody has to open the page,
+follow the steps and find out whether it still happens. Often it does not, or the steps are wrong, and that
+person's time is gone. Rerun does that first pass and leaves the evidence on the ticket.
 
 ## What it does
 
-1. A developer or tester picks **Rerun** on a bug work item (the Agents button, or the assignee field).
-2. The agent reads the report and writes the reporter's steps in a small step language. It looks at the real
-   page first, so it uses the names of the buttons and fields that are actually there.
-3. A fresh browser runs the steps while the screen is recorded.
-4. The work item gets the video, a picture of the last screen, and a comment with one of four results:
-   - **Reproduced**: every step ran and the page showed what the report said was wrong.
-   - **Not reproduced**: every step ran and the page did not show it.
-   - **Could not run the steps**: which step failed, why, and what is on the page instead.
-   - **Recorded, not checked**: the report gave nothing that can be checked as text.
+1. On a bug work item, click **Agents** and pick **Rerun** (or set Rerun as the assignee).
+2. The agent reads the report and writes the reporter's steps in a small step language. It looks at the
+   real page first, so it uses the names of the buttons and fields that are actually there.
+3. You confirm once. A fresh browser runs the steps while the screen is recorded.
+4. The work item gets the video, a picture of the last screen, and a comment with one of these results:
 
-If the report has no web address, Rerun does not guess one. It leaves a comment asking for it.
+| Result | Meaning |
+|---|---|
+| **Reproduced** | Every step ran and the page showed what the report said was wrong. |
+| **Not reproduced** | Every step ran and the page did not show it. |
+| **Could not run the steps** | A step failed. The comment says which one, why, and what is on the page instead. |
+| **Recorded, not checked** | The report gave nothing that can be checked as text, so a person should watch the video. |
+| **Not run** | The report gives no web address. Rerun asks for it and opens nothing. |
+
+The result is decided by code from what the browser saw. The model writes the steps; it does not decide
+the result.
+
+## Try it
+
+1. Install the app on a Jira site that has Rovo. *(Install link: added at submission.)*
+2. Open Rovo chat, pick the **Rerun** agent and choose **File three sample bugs for me to try**. Confirm
+   once. Rerun creates three bug work items in your space, written against its public demo shop.
+3. Open the first one, click **Agents**, pick **Rerun**, and confirm once. In about a minute the work item
+   has a video and a comment saying "Reproduced".
+4. Do the same on the other two. One says which step could not be run; the other says "Not reproduced".
+5. Write your own bug against the demo shop, https://rerunhq.vercel.app/shop, or against any public web
+   page, and give it to Rerun. The shop has ten bugs planted on purpose; they are marked `Seeded bug` in
+   [`host/public/shop/shop.js`](host/public/shop/shop.js).
+
+## Does it work?
+
+We ran it on 20 bug reports written against the demo shop, through the real app in Jira, one run each,
+with nobody editing the agent's steps. **We planted those bugs and wrote those reports ourselves**, in the
+ways reports really arrive: full steps, wrong button names, a step left out, a one-line complaint, bugs
+that are not there, and a report with no address. The expected result of every report was committed before
+it was run.
+
+**Right on 19 of 20. No "Reproduced" on a bug that was not there.** The one miss was a real bug that Rerun
+called "Not reproduced", because the agent wrote the check the wrong way round. The full table, the steps
+the agent wrote for each report, and the miss are in [`proof/RESULTS.md`](proof/RESULTS.md).
+
+Five reports filed by other people against public pages are being added to the same table.
 
 ## How it is built
 
-- `app/` is the Forge app: a Rovo agent with three actions (`look-at-page`, `replay-bug`,
-  `report-missing-details`). The agent uses Rovo's own model. The result is decided by code, not by the model.
-- `host/` is the browser service, a Vercel project: headless Chromium driven through the accessibility tree,
-  a screen recorder, and a demo shop with bugs planted on purpose (`/shop`). It accepts calls from the Forge
-  app only (Forge's signed invocation token), opens public web addresses only, and Rerun only sends it
-  addresses that are written in the work item.
+```
+Jira work item ──► Rovo agent "Rerun" (Rovo's own model)
+                      │  look-at-page          reads the page, no recording
+                      │  replay-bug            records, attaches, comments
+                      │  report-missing-details
+                      │  file-sample-bugs
+                      ▼
+                Forge functions (app/)  ──signed call──►  browser service (host/, on Vercel)
+                      │                                     headless Chromium + screen recorder
+                      ▼
+            attachment + comment on the work item
+```
 
-## Step language
+- **`app/`** is the Forge app: one `rovo:agent` module and four `action` modules. Before any page is opened,
+  the function checks that the address is written in the work item; the agent cannot send the browser
+  anywhere else. Calls to the browser service use Forge Remote, so they carry a token signed by Atlassian.
+- **`host/`** is the browser service. It finds buttons and fields through the browser's accessibility tree,
+  the same names a screen reader would announce, so steps are written in words a reporter would use. It
+  accepts calls from this Forge app only, opens public web addresses only (every request the page makes is
+  checked), and stops a run before Jira's 25-second limit for an action, saying which step it reached.
+- The video is built from the browser's own screen frames, with the step being run shown as a caption.
+
+### Step language
 
 ```
 open https://example.com/shop
-click "Add to cart" number 1
+click "Add to cart" number 2
 type "2" into "Quantity"
 select "Lagos" in "State"
 press Enter
@@ -41,18 +93,30 @@ bug if text "NaN"
 bug if no text "Order placed"
 ```
 
+A name must match one thing on the page. If it matches several, the step fails and lists them; Rerun does
+not guess.
+
 ## Limits today
 
-- Public web pages only. Pages behind a login are not supported yet.
-- A run must fit in about 20 seconds, so long reports may not finish.
-- The first page's main frame only (no iframes).
+- Public web pages only. Pages behind a login are not supported.
+- A recorded run gets 14 seconds for its steps. Longer reports stop with "reached its time limit" and say
+  at which step.
+- The check is text on the page. Bugs that are only visual (colour, layout) end as "Recorded, not checked".
+- The main page only: no iframes, no drag and drop, no file upload, no double-click.
+- One confirmation click per run. Jira asks for it before an agent changes a work item.
 
 ## Run the tests
 
 ```
-cd host
-npm install
-LOCAL_CHROME="/path/to/a/Chromium/or/Chrome/binary" FFMPEG_PATH="$(which ffmpeg)" npm test
+cd host && npm install
+LOCAL_CHROME="/path/to/chrome-or-chromium" FFMPEG_PATH="$(which ffmpeg)" npm test
+
+cd ../app && npm install && npm test
 ```
 
-The tests start the demo shop on a local port and run real steps in a real browser.
+The host tests start the demo shop on a local port and run real steps in a real browser.
+
+## Built with
+
+Atlassian Forge (Rovo agent and actions, Forge Remote, Jira REST API), Node.js, Puppeteer with
+`@sparticuz/chromium`, ffmpeg, Vercel.
