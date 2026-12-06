@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Corner Shop</title>
+<link rel="stylesheet" href="/shop/shop.css">
+</head>
+<body data-page="checkout">
+<main>
+<h1>Checkout</h1>
+<form class="panel" id="order" novalidate>
+<div class="field"><label for="name">Full name</label><input id="name"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email"></div>
+<div class="field"><label for="state">State</label><select id="state"><option>Delta</option><option>Lagos</option><option>Abuja</option><option>Rivers</option></select></div>
+<p id="delivery"></p>
+<button>Place order</button>
+<div id="result" role="status"></div>
+</form>
+</main>
+<script src="/shop/shop.js"></script>
+</body>
+</html>

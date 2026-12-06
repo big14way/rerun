@@ -1,0 +1,88 @@
+// Runs real steps in a real local browser against the demo shop.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { runSteps } from '../lib/engine.js';
+import { parseSteps } from '../lib/steps.js';
+import { isPrivateAddress, addressProblem } from '../lib/safety.js';
+import { startShop } from './shop-server.js';
+
+let shop;
+before(async () => {
+  shop = await startShop();
+});
+after(() => shop.close());
+
+const go = (lines, options = {}) => {
+  const { steps, problem } = parseSteps(lines.join('\n').replaceAll('SHOP', shop.url));
+  assert.equal(problem, undefined);
+  return runSteps(steps, { allowLocal: true, ...options });
+};
+
+test('reproduces the NaN total after the last item is removed', async () => {
+  const out = await go([
+    'open SHOP/shop',
+    'click "Add to cart" number 1',
+    'click "Cart (1)"',
+    'click "Remove"',
+    'bug if text "NaN"',
+  ]);
+  assert.equal(out.verdict, 'reproduced');
+  assert.match(out.summary, /Reproduced/);
+  assert.ok(out.screen.controls.some((line) => line.startsWith('link "Checkout"')));
+});
+
+test('says not reproduced when the page behaves correctly', async () => {
+  const out = await go([
+    'open SHOP/shop/checkout',
+    'click "Place order"',
+    'bug if text "Order placed"',
+  ]);
+  assert.equal(out.verdict, 'not-reproduced');
+  assert.match(out.screen.text, /Please enter your full name/);
+});
+
+test('stops at a control that is not there and lists what is', async () => {
+  const out = await go(['open SHOP/shop/cart', 'click "Delete item"', 'bug if text "NaN"']);
+  assert.equal(out.verdict, 'could-not-run');
+  assert.equal(out.steps.at(-1).n, 2);
+  assert.match(out.summary, /nothing on the page is named "Delete item"/);
+  assert.match(out.summary, /button "Apply"/);
+  assert.equal(out.stepsNotRun, 1);
+});
+
+test('refuses to guess between controls with the same name', async () => {
+  const out = await go(['open SHOP/shop', 'click "Add to cart"']);
+  assert.equal(out.verdict, 'could-not-run');
+  assert.match(out.summary, /matches 4 things/);
+});
+
+test('types, selects and reads values', async () => {
+  const out = await go([
+    'open SHOP/shop/checkout',
+    'type "Ada Obi" into "Full name"',
+    'select "Lagos" in "State"',
+    'bug if text "Delivery to Abuja"',
+    'click "Place order"',
+    'bug if text "A receipt was sent to ."',
+  ]);
+  assert.equal(out.verdict, 'reproduced');
+  assert.ok(out.screen.controls.includes('textbox "Full name" value "Ada Obi"'));
+});
+
+test('a run with no check is only recorded', async () => {
+  const out = await go(['open SHOP/shop', 'type "pen" into "Search products"', 'press Enter']);
+  assert.equal(out.verdict, 'recorded');
+  assert.match(out.screen.text, /No products found for "pen"/);
+});
+
+test('private addresses are refused', async () => {
+  for (const address of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.5', '::1', 'fd00::1', '::ffff:10.0.0.1']) {
+    assert.equal(isPrivateAddress(address), true, address);
+  }
+  assert.equal(isPrivateAddress('93.184.216.34'), false);
+  assert.match(await addressProblem('http://localhost:3000/'), /not a public address/);
+  assert.match(await addressProblem('file:///etc/passwd'), /only http and https/);
+  const { steps } = parseSteps('open http://127.0.0.1:9/');
+  const out = await runSteps(steps);
+  assert.equal(out.verdict, 'could-not-run');
+});

@@ -1,0 +1,440 @@
+// Runs a list of steps in a headless browser and reports what happened.
+// Controls are found through the browser's accessibility tree, so the names
+// the agent sees in a "look" are exactly the names a step can use.
+import puppeteer from 'puppeteer-core';
+import { Recorder } from './recorder.js';
+import { addressProblem, isPublicHost } from './safety.js';
+
+const VIEWPORT = { width: 1280, height: 720, deviceScaleFactor: 1 };
+const CONTROL_ROLES = new Set([
+  'button', 'link', 'textbox', 'searchbox', 'combobox', 'listbox', 'checkbox', 'radio', 'switch', 'tab',
+  'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'slider', 'spinbutton', 'treeitem',
+]);
+const EDIT_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
+const CHOICE_ROLES = new Set(['combobox', 'listbox']);
+const SKIP_ROLES = new Set(['RootWebArea', 'InlineTextBox', 'LineBreak', 'none', 'generic']);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// A step that could not be carried out, with a reason a person can act on.
+class StepError extends Error {}
+
+export async function launchBrowser() {
+  if (process.env.LOCAL_CHROME) {
+    return puppeteer.launch({ executablePath: process.env.LOCAL_CHROME, headless: true, defaultViewport: VIEWPORT });
+  }
+  const { default: chromium } = await import('@sparticuz/chromium');
+  return puppeteer.launch({
+    executablePath: await chromium.executablePath(),
+    args: chromium.args,
+    headless: true,
+    defaultViewport: VIEWPORT,
+  });
+}
+
+// Every node of the page's accessibility tree that is exposed to a user, in
+// reading order.
+async function readTree(client) {
+  const { nodes } = await client.send('Accessibility.getFullAXTree');
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  const root = nodes.find((node) => !node.parentId) ?? nodes[0];
+  const out = [];
+  const stack = root ? [root] : [];
+  while (stack.length) {
+    const node = stack.pop();
+    const role = node.role?.value ?? '';
+    if (!node.ignored && !SKIP_ROLES.has(role)) {
+      const flag = (name) => node.properties?.find((p) => p.name === name)?.value?.value;
+      out.push({
+        role,
+        name: String(node.name?.value ?? '').replace(/\s+/g, ' ').trim(),
+        value: node.value?.value === undefined ? undefined : String(node.value.value),
+        disabled: flag('disabled') === true,
+        checked: flag('checked'),
+        backendId: node.backendDOMNodeId,
+      });
+    }
+    const children = (node.childIds ?? []).map((id) => byId.get(id)).filter(Boolean);
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
+  return out;
+}
+
+const describe = (node) => `${node.role} "${node.name}"`;
+
+function listControls(tree, limit = 60) {
+  const controls = tree.filter((node) => CONTROL_ROLES.has(node.role) && node.role !== 'option');
+  const seen = new Map();
+  const total = new Map();
+  for (const node of controls) total.set(describe(node), (total.get(describe(node)) ?? 0) + 1);
+  return controls.slice(0, limit).map((node) => {
+    const key = describe(node);
+    const index = (seen.get(key) ?? 0) + 1;
+    seen.set(key, index);
+    let line = node.name ? key : `${node.role} (no name)`;
+    if (total.get(key) > 1) line += ` number ${index}`;
+    if (node.value !== undefined && node.value !== '' && EDIT_ROLES.has(node.role)) line += ` value "${node.value}"`;
+    if (node.checked === 'true' || node.checked === true) line += ' (checked)';
+    if (node.disabled) line += ' (disabled)';
+    return line;
+  });
+}
+
+// Picks the node a step names. Exact name first, then a name containing the
+// words; controls before plain text. More than one match is an error unless
+// the step says which one.
+function pick(tree, wanted, { roles, nth, allowText = false }) {
+  const want = norm(wanted);
+  const named = tree.filter((node) => node.backendId && node.name);
+  const tiers = [
+    named.filter((node) => roles.has(node.role) && norm(node.name) === want),
+    named.filter((node) => roles.has(node.role) && norm(node.name).includes(want)),
+    named.filter((node) => CONTROL_ROLES.has(node.role) && norm(node.name) === want),
+    named.filter((node) => CONTROL_ROLES.has(node.role) && norm(node.name).includes(want)),
+  ];
+  if (allowText) {
+    const text = named.filter((node) => node.role === 'StaticText');
+    tiers.push(text.filter((node) => norm(node.name) === want), text.filter((node) => norm(node.name).includes(want)));
+  }
+  const hits = tiers.find((tier) => tier.length > 0);
+  if (!hits) {
+    const names = listControls(tree, 25);
+    throw new StepError(
+      `nothing on the page is named "${wanted}". Controls on the page: ${names.length ? names.join('; ') : 'none'}`,
+    );
+  }
+  if (nth !== undefined) {
+    if (nth < 1 || nth > hits.length) {
+      throw new StepError(`"${wanted}" matches ${hits.length} on the page, so there is no number ${nth}`);
+    }
+    return hits[nth - 1];
+  }
+  if (hits.length > 1) {
+    const shown = hits.slice(0, 6).map((node, i) => `number ${i + 1}: ${describe(node)}`).join('; ');
+    throw new StepError(`"${wanted}" matches ${hits.length} things on the page (${shown}). Add "number N" to pick one`);
+  }
+  return hits[0];
+}
+
+async function centreOf(client, node) {
+  await client.send('DOM.scrollIntoViewIfNeeded', { backendNodeId: node.backendId }).catch(() => {});
+  const { quads } = await client
+    .send('DOM.getContentQuads', { backendNodeId: node.backendId })
+    .catch(() => ({ quads: [] }));
+  if (!quads?.length) throw new StepError(`${describe(node)} is on the page but is not visible`);
+  const [x1, y1, x2, y2, x3, y3, x4, y4] = quads[0];
+  return { x: (x1 + x2 + x3 + x4) / 4, y: (y1 + y2 + y3 + y4) / 4 };
+}
+
+async function callOn(client, node, fn, ...args) {
+  const { object } = await client.send('DOM.resolveNode', { backendNodeId: node.backendId });
+  const { result } = await client.send('Runtime.callFunctionOn', {
+    objectId: object.objectId,
+    functionDeclaration: fn.toString(),
+    arguments: args.map((value) => ({ value })),
+    returnByValue: true,
+  });
+  return result.value;
+}
+
+// The caption bar and click marker drawn over the page for the recording.
+// It lives in a shadow root on <html>, hidden from the accessibility tree, so
+// it can never be matched by a step or read by a check.
+async function overlay(page, { caption, tone, ping } = {}) {
+  await page
+    .evaluate(
+      ({ caption, tone, ping }) => {
+        let host = document.getElementById('rerun-overlay');
+        if (!host) {
+          host = document.createElement('div');
+          host.id = 'rerun-overlay';
+          host.setAttribute('aria-hidden', 'true');
+          host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none';
+          const root = host.attachShadow({ mode: 'open' });
+          const bar = document.createElement('div');
+          bar.className = 'bar';
+          bar.style.cssText =
+            'position:absolute;left:0;right:0;bottom:0;padding:12px 20px;font:600 17px/1.3 system-ui,sans-serif;' +
+            'color:#fff;background:#172b4d;border-top:3px solid #4c9aff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+          root.appendChild(bar);
+          document.documentElement.appendChild(host);
+        }
+        const root = host.shadowRoot;
+        const bar = root.querySelector('.bar');
+        if (caption !== undefined) {
+          bar.textContent = caption;
+          bar.style.display = caption ? 'block' : 'none';
+          bar.style.background = tone === 'bad' ? '#ae2e24' : tone === 'good' ? '#1f845a' : '#172b4d';
+          bar.style.borderTopColor = tone ? '#fff' : '#4c9aff';
+        }
+        if (ping) {
+          const dot = document.createElement('div');
+          dot.style.cssText =
+            `position:absolute;left:${ping.x - 16}px;top:${ping.y - 16}px;width:32px;height:32px;border-radius:50%;` +
+            'background:rgba(255,86,48,.45);border:2px solid #ff5630';
+          root.appendChild(dot);
+          setTimeout(() => dot.remove(), 700);
+        }
+      },
+      { caption, tone, ping },
+    )
+    .catch(() => {});
+}
+
+async function settle(page) {
+  await sleep(120);
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const state = await page.evaluate(() => document.readyState).catch(() => 'loading');
+    if (state === 'complete') break;
+    await sleep(100);
+  }
+  await page.waitForNetworkIdle({ idleTime: 200, timeout: 2500 }).catch(() => {});
+}
+
+// Everything a person could read on the page, for the checks.
+async function readableText(page, dialogs) {
+  const text = await page
+    .evaluate(() => {
+      const parts = [document.title, document.body?.innerText ?? ''];
+      for (const el of document.querySelectorAll('input, textarea, select')) {
+        if (el.type === 'password' || el.type === 'hidden') continue;
+        parts.push(el.tagName === 'SELECT' ? (el.selectedOptions[0]?.text ?? '') : el.value);
+      }
+      return parts.join('\n');
+    })
+    .catch(() => '');
+  return norm(`${text}\n${dialogs.join('\n')}`);
+}
+
+async function describeScreen(page, client) {
+  const tree = await readTree(client).catch(() => []);
+  const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+  return {
+    title: await page.title().catch(() => ''),
+    address: page.url(),
+    headings: tree.filter((node) => node.role === 'heading' && node.name).slice(0, 12).map((node) => node.name),
+    controls: listControls(tree),
+    text: text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 1500),
+  };
+}
+
+// Runs the steps. With record on, also returns an MP4 and a picture of the
+// last screen. The verdict is worked out here from what the browser did.
+export async function runSteps(steps, { record = false, allowLocal = false, budgetMs = 60000, ffmpegPath } = {}) {
+  const started = Date.now();
+  const results = [];
+  const dialogs = [];
+  const pageErrors = [];
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    const client = await page.createCDPSession();
+    page.on('dialog', async (dialog) => {
+      dialogs.push(dialog.message());
+      await dialog.accept().catch(() => {});
+    });
+    const noteError = (message) => {
+      const line = String(message).split('\n')[0].slice(0, 200);
+      if (line && pageErrors.length < 5 && !pageErrors.includes(line)) pageErrors.push(line);
+    };
+    page.on('pageerror', (error) => noteError(error?.message ?? error));
+    page.on('console', (message) => message.type() === 'error' && noteError(message.text()));
+    if (!allowLocal) {
+      await page.setRequestInterception(true);
+      page.on('request', async (request) => {
+        let ok = true;
+        try {
+          const url = new URL(request.url());
+          if (url.protocol === 'http:' || url.protocol === 'https:') ok = await isPublicHost(url.hostname);
+        } catch {
+          ok = false;
+        }
+        (ok ? request.continue() : request.abort('blockedbyclient')).catch(() => {});
+      });
+    }
+
+    const recorder = record ? new Recorder(client) : null;
+    if (recorder) await recorder.start();
+
+    const perform = async (step) => {
+      if (step.kind === 'open') {
+        const problem = await addressProblem(step.url, { allowLocal });
+        if (problem) throw new StepError(`cannot open ${step.url}: ${problem}`);
+        let response;
+        try {
+          response = await page.goto(step.url, { waitUntil: 'load', timeout: 20000 });
+        } catch (error) {
+          throw new StepError(`could not open ${step.url}: ${String(error?.message ?? error).split('\n')[0]}`);
+        }
+        if (response && response.status() >= 400) throw new StepError(`${step.url} answered ${response.status()}`);
+        await settle(page);
+        return `opened "${await page.title()}"`;
+      }
+      if (step.kind === 'wait') {
+        await sleep(step.seconds * 1000);
+        return `waited ${step.seconds} s`;
+      }
+      if (step.kind === 'press') {
+        try {
+          await page.keyboard.press(step.key);
+        } catch {
+          throw new StepError(`"${step.key}" is not a key I can press`);
+        }
+        await settle(page);
+        return `pressed ${step.key}`;
+      }
+      if (step.kind === 'check') {
+        const want = norm(step.value);
+        const deadline = Date.now() + (step.absent ? 1200 : 2500);
+        let shown = (await readableText(page, dialogs)).includes(want);
+        while (Date.now() < deadline && shown === step.absent) {
+          await sleep(200);
+          shown = (await readableText(page, dialogs)).includes(want);
+        }
+        const bugSeen = step.absent ? !shown : shown;
+        return { bugSeen, note: shown ? `the page shows "${step.value}"` : `the page does not show "${step.value}"` };
+      }
+
+      const tree = await readTree(client);
+      if (step.kind === 'click') {
+        const node = pick(tree, step.name, { roles: CONTROL_ROLES, nth: step.nth, allowText: true });
+        if (node.disabled) throw new StepError(`${describe(node)} is disabled`);
+        const point = await centreOf(client, node);
+        if (recorder) {
+          await overlay(page, { ping: point });
+          await sleep(250);
+        }
+        await page.mouse.click(point.x, point.y);
+        await settle(page);
+        return `clicked ${describe(node)}`;
+      }
+      if (step.kind === 'type') {
+        const node = pick(tree, step.name, { roles: EDIT_ROLES, nth: step.nth });
+        if (node.disabled) throw new StepError(`${describe(node)} is disabled`);
+        await centreOf(client, node);
+        await callOn(client, node, function () {
+          this.focus();
+          if (typeof this.select === 'function') this.select();
+        });
+        if (step.value === '') await page.keyboard.press('Backspace');
+        else await page.keyboard.type(step.value, { delay: 15 });
+        await settle(page);
+        return `typed "${step.value}" into ${describe(node)}`;
+      }
+      if (step.kind === 'select') {
+        const node = pick(tree, step.name, { roles: CHOICE_ROLES, nth: step.nth });
+        if (node.disabled) throw new StepError(`${describe(node)} is disabled`);
+        await centreOf(client, node);
+        const outcome = await callOn(
+          client,
+          node,
+          function (wanted) {
+            if (this.tagName !== 'SELECT') return 'not-a-select';
+            const tidy = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+            const options = [...this.options];
+            const option =
+              options.find((o) => tidy(o.text) === tidy(wanted)) ?? options.find((o) => tidy(o.text).includes(tidy(wanted)));
+            if (!option) return `missing:${options.map((o) => o.text.trim()).join(' | ')}`;
+            this.value = option.value;
+            this.dispatchEvent(new Event('input', { bubbles: true }));
+            this.dispatchEvent(new Event('change', { bubbles: true }));
+            return 'ok';
+          },
+          step.value,
+        );
+        if (outcome === 'not-a-select') {
+          const point = await centreOf(client, node);
+          await page.mouse.click(point.x, point.y);
+          await settle(page);
+          const option = pick(await readTree(client), step.value, { roles: new Set(['option', 'menuitem']) });
+          const at = await centreOf(client, option);
+          await page.mouse.click(at.x, at.y);
+        } else if (String(outcome).startsWith('missing:')) {
+          throw new StepError(`${describe(node)} has no option "${step.value}". Its options: ${outcome.slice(8)}`);
+        }
+        await settle(page);
+        return `chose "${step.value}" in ${describe(node)}`;
+      }
+      throw new StepError('this kind of step is not supported');
+    };
+
+    let failed = null;
+    for (const [index, step] of steps.entries()) {
+      const n = index + 1;
+      if (Date.now() - started > budgetMs) {
+        failed = { n, reason: `ran out of time (${Math.round(budgetMs / 1000)} seconds)` };
+        results.push({ n, text: step.text, ok: false, note: failed.reason });
+        break;
+      }
+      if (recorder) {
+        await overlay(page, { caption: `${n}. ${step.text}` });
+        await sleep(step.kind === 'open' ? 100 : 450);
+      }
+      try {
+        const done = await perform(step);
+        if (step.kind === 'check') {
+          results.push({ n, text: step.text, ok: true, check: true, bugSeen: done.bugSeen, note: done.note });
+          if (recorder) {
+            await overlay(page, { caption: `${n}. Check: ${done.note}`, tone: done.bugSeen ? 'bad' : 'good' });
+            await sleep(900);
+          }
+        } else {
+          results.push({ n, text: step.text, ok: true, note: done });
+          if (recorder) {
+            await overlay(page, { caption: `${n}. ${step.text}` });
+            await sleep(400);
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof StepError)) throw error;
+        failed = { n, reason: error.message };
+        results.push({ n, text: step.text, ok: false, note: error.message });
+        break;
+      }
+    }
+
+    const checks = results.filter((r) => r.check);
+    let verdict;
+    let summary;
+    if (failed) {
+      verdict = 'could-not-run';
+      summary = `Could not run step ${failed.n} (${steps[failed.n - 1].text}): ${failed.reason}.`;
+    } else if (checks.length === 0) {
+      verdict = 'recorded';
+      summary = `Ran all ${steps.length} steps. There was no check, so a person needs to watch the recording.`;
+    } else if (checks.every((c) => c.bugSeen)) {
+      verdict = 'reproduced';
+      summary = `Reproduced. After step ${checks.at(-1).n - 1}, ${checks.at(-1).note}.`;
+    } else {
+      const miss = checks.find((c) => !c.bugSeen);
+      verdict = 'not-reproduced';
+      summary = `Not reproduced. All steps ran, but ${miss.note}.`;
+    }
+
+    const screen = await describeScreen(page, client);
+    const out = {
+      ok: true,
+      verdict,
+      summary,
+      steps: results.map(({ check, ...rest }) => rest),
+      stepsNotRun: steps.length - results.length,
+      screen,
+      pageErrors,
+      alerts: dialogs.slice(0, 5),
+    };
+    if (recorder) {
+      const tone = verdict === 'reproduced' ? 'bad' : verdict === 'not-reproduced' ? 'good' : '';
+      await overlay(page, { caption: summary, tone });
+      await sleep(1300);
+      const captured = await recorder.finish(page, ffmpegPath);
+      out.video = captured.video;
+      out.screenshot = captured.screenshot;
+    }
+    out.seconds = Math.round((Date.now() - started) / 100) / 10;
+    return out;
+  } finally {
+    await browser.close().catch(() => {});
+  }
+}

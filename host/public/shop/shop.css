@@ -1,0 +1,32 @@
+:root { --ink: #1c2b33; --muted: #5b6b73; --line: #dfe5e8; --brand: #0b6e4f; --bg: #f6f8f7; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header { background: #fff; border-bottom: 1px solid var(--line); }
+header .in, main { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+header .in { display: flex; align-items: center; gap: 24px; height: 60px; }
+header .name { font-weight: 700; font-size: 20px; color: var(--brand); text-decoration: none; margin-right: auto; }
+header nav a { color: var(--ink); text-decoration: none; margin-left: 20px; font-weight: 500; }
+.notice { background: #fff7d6; border-bottom: 1px solid #f0dc8a; font-size: 14px; padding: 8px 20px; text-align: center; }
+main { padding-top: 28px; padding-bottom: 80px; }
+h1 { font-size: 26px; margin: 0 0 18px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.card, .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.card h2 { font-size: 17px; margin: 0 0 2px; }
+.price { color: var(--muted); margin: 0 0 12px; }
+.stock { font-size: 13px; color: #a3320b; margin: -8px 0 10px; }
+button, .button { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.plain { background: #fff; color: var(--ink); border-color: var(--line); }
+form.search { display: flex; gap: 8px; margin-bottom: 20px; align-items: end; }
+label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid #b9c4c9; border-radius: 8px; width: 100%; background: #fff; }
+.field { margin-bottom: 14px; max-width: 420px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+td input { width: 80px; }
+.sums { margin-top: 16px; text-align: right; }
+.sums p { margin: 4px 0; }
+.total { font-size: 20px; font-weight: 700; }
+.row { display: flex; gap: 8px; align-items: end; max-width: 420px; margin-top: 16px; }
+.message { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: #e6f4ee; border: 1px solid #b6dccb; }
+.message.error { background: #fdecea; border-color: #f3b8b1; }
+.empty { color: var(--muted); }

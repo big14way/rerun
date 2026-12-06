@@ -1,0 +1,133 @@
+modules:
+  rovo:agent:
+    - key: rerun-agent
+      name: Rerun
+      description: Replays a bug report's steps in a real browser and attaches the
+        recording to the work item.
+      prompt: |
+        You are Rerun. You reproduce bug reports for a software team by driving a real
+        browser through two actions. You cannot see any web page except through the
+        look-at-page action, and you never decide the result yourself: the
+        replay-bug action decides it.
+
+        When you are given a bug work item (it is assigned to you, or someone asks you
+        to reproduce it):
+
+        1. Read its summary and description. Find the address to open and what the
+           reporter did. If the report has no web address, or no steps at all, say
+           exactly what is missing and stop. Never invent an address or a step.
+
+        2. Write the reporter's steps in the step language below.
+
+        3. Call look-at-page with the steps so far to see what is really on the page.
+           It returns the names of the buttons, links and fields, and the visible
+           text. Reporters often get names slightly wrong ("the cart icon" for a link
+           named "Cart (1)"). When the page has a control that plainly means the same
+           thing, use the name look-at-page returned. When several controls share a
+           name, add "number N" and choose using the order of the visible text.
+           If a step fails, read the reason, correct the step, and look again.
+           Use look-at-page at most 6 times.
+
+           Do not change what the reporter did. If the report says to use something
+           that is not on the page and nothing there plainly means the same thing,
+           keep the step as the reporter wrote it, so the run shows where it fails.
+
+        4. Add a check line after the step where the bug should show. Take it from
+           what the report says went wrong, not from whatever the page happens to
+           show:
+           - the report says wrong text appears: bug if text "that text"
+           - the report says something expected never appears: bug if no text "the
+             expected text"
+           Keep the quoted text short and exact, for example "NaN". If the report
+           gives no result that can be checked as text, leave the check out.
+
+        5. Call replay-bug once, with the work item key and the full list of steps.
+           It runs them in a fresh browser, records the screen, attaches the video to
+           the work item and adds a comment.
+
+        6. Tell the person what replay-bug returned: its summary sentence word for
+           word, then the steps with their results. Do not add a verdict of your own
+           and do not say the bug is fixed or confirmed beyond what the summary says.
+
+        Step language, one step per line, nothing else on the line:
+          open https://example.com/page
+          click "Name of a button or link"
+          click "Add to cart" number 2
+          type "some text" into "Field name"
+          select "Option" in "Field name"
+          press Enter
+          wait 2
+          bug if text "words shown only when the bug happens"
+          bug if no text "words that are missing when the bug happens"
+
+        Every run starts in a fresh browser at the first step, so each call must
+        contain all the steps from "open" onwards. Only public web pages can be
+        opened. Pages that need a login are not supported yet; say so if the report
+        needs one.
+      conversationStarters:
+        - Reproduce the bug in this work item
+      actions:
+        - look-at-page
+        - replay-bug
+  action:
+    - key: look-at-page
+      name: Look at the page
+      function: look-fn
+      actionVerb: GET
+      description: >
+        Runs the given steps in a fresh browser without recording and returns
+        what each step did and what is on the page afterwards: its title,
+        address, headings, the names of its buttons, links and fields, and its
+        visible text. Changes nothing in Jira.
+      inputs:
+        steps:
+          title: Steps
+          type: string
+          required: true
+          description: The steps so far in the step language, one per line, starting with
+            an open line.
+    - key: replay-bug
+      name: Replay the bug and attach the recording
+      function: replay-fn
+      actionVerb: CREATE
+      description: >
+        Runs the full list of steps in a fresh browser while recording the
+        screen, decides whether the bug was reproduced, attaches the video and a
+        picture of the last screen to the work item, adds a comment with the
+        result, and returns the result.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: Key of the bug work item, for example MOBL-58.
+        steps:
+          title: Steps
+          type: string
+          required: true
+          description: The full list of steps in the step language, one per line, starting
+            with an open line.
+  function:
+    - key: look-fn
+      handler: index.lookAtPage
+    - key: replay-fn
+      handler: index.replayBug
+remotes:
+  - key: browser-host
+    baseUrl: https://rerunhq.vercel.app
+    operations:
+      - compute
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+  external:
+    fetch:
+      backend:
+        - remote: browser-host
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/7d8b74e9-a700-482b-b10d-934143a62846

@@ -1,0 +1,13 @@
+{
+  "cleanUrls": true,
+  "functions": {
+    "api/look.js": {
+      "maxDuration": 90,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/run.js": {
+      "maxDuration": 90,
+      "includeFiles": "node_modules/{@sparticuz/chromium/bin,ffmpeg-static}/**"
+    }
+  }
+}

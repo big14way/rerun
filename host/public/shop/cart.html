@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart · Corner Shop</title>
+<link rel="stylesheet" href="/shop/shop.css">
+</head>
+<body data-page="cart">
+<main>
+<h1>Your cart</h1>
+<div class="panel"><table><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th></th></tr></thead><tbody id="lines"></tbody></table>
+<div class="row"><div style="flex:1"><label for="code">Discount code</label><input id="code"></div><button class="plain" id="apply" type="button">Apply</button></div>
+<p id="code-message" class="empty"></p>
+<div class="sums"><p id="subtotal"></p><p id="discount"></p><p class="total" id="total"></p><p><a class="button" href="/shop/checkout">Checkout</a></p></div></div>
+</main>
+<script src="/shop/shop.js"></script>
+</body>
+</html>
