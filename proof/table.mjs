@@ -22,6 +22,7 @@ const cell = (text) => String(text ?? '').replaceAll('|', '\\|').replaceAll('\n'
 let right = 0;
 let total = 0;
 const wrong = [];
+const notes = [];
 const parts = [];
 for (const set of sets) {
   const reports = read(set.reports);
@@ -29,11 +30,15 @@ for (const set of sets) {
   const byId = new Map(run.results.map((result) => [result.id, result]));
   const rows = reports.map((report) => {
     const got = byId.get(report.id) ?? { result: 'no-result' };
-    const ok = got.result === report.expected;
+    // A result that matches for a reason that proves nothing is not counted.
+    const matched = got.result === report.expected;
+    const ok = matched && got.sound !== false;
     total += 1;
     if (ok) right += 1;
-    else wrong.push({ report, got });
-    return `| ${report.id} | ${cell(report.summary)} | ${cell(report.style)} | ${WORDS[report.expected]} | ${WORDS[got.result] ?? got.result} | ${ok ? 'yes' : '**no**'} | ${got.seconds ?? ''} |`;
+    else wrong.push({ report, got, matched });
+    if (got.note) notes.push(`- **${report.id}** (${got.workItem}): ${got.note}`);
+    const how = report.style ?? `public report, ${report.tracker.replace('https://github.com/', '').replace('/issues/', ' #')}`;
+    return `| ${report.id} | ${cell(report.summary)} | ${cell(how)} | ${WORDS[report.expected]} | ${WORDS[got.result] ?? got.result} | ${ok ? 'yes' : matched ? '**not counted**' : '**no**'} | ${got.seconds ?? ''} |`;
   });
   parts.push(
     `## ${set.title}\n\nRun on ${run.ranOn}, ${run.site}. Each report was run ${run.runsPerReport === 1 ? 'once' : `${run.runsPerReport} times`}.\n\n` +
@@ -54,16 +59,21 @@ const lines = [
   '',
   ...parts,
   '',
-  '## Every wrong result',
+  '## Every result that is wrong or not counted',
   '',
   wrong.length === 0 ? 'None.' : '',
   ...wrong.map(
-    ({ report, got }) =>
-      `- **${report.id} ${report.summary}** (${got.workItem ?? 'no work item'}). Expected "${WORDS[report.expected]}", Rerun said "${WORDS[got.result] ?? got.result}".\n` +
+    ({ report, got, matched }) =>
+      `- **${report.id} ${report.summary}** (${got.workItem ?? 'no work item'}). Expected "${WORDS[report.expected]}", Rerun said "${WORDS[got.result] ?? got.result}"${matched ? ' (matches, not counted)' : ''}.\n` +
       `  Steps the agent wrote: ${(got.steps ?? []).map((step) => `\`${step}\``).join(', ') || 'none'}.\n` +
       `  Rerun's comment: ${got.comment ?? 'none'}\n` +
       (got.why ? `  Why it went wrong: ${got.why}\n` : ''),
   ),
+  '',
+  '## Things that happened during the runs',
+  '',
+  notes.length === 0 ? 'Nothing to note.' : '',
+  ...notes,
   '',
   '## Runs made again after a fix (not counted above)',
   '',

@@ -44,17 +44,33 @@ the result.
 
 ## Does it work?
 
-We ran it on 20 bug reports written against the demo shop, through the real app in Jira, one run each,
-with nobody editing the agent's steps. **We planted those bugs and wrote those reports ourselves**, in the
-ways reports really arrive: full steps, wrong button names, a step left out, a one-line complaint, bugs
-that are not there, and a report with no address. The expected result of every report was committed before
-it was run.
+We ran it on 25 bug reports through the real app in Jira, one run each, with nobody editing the agent's
+steps. The expected result of every report was committed to this repo before the report was run.
 
-**Right on 19 of 20. No "Reproduced" on a bug that was not there.** The one miss was a real bug that Rerun
-called "Not reproduced", because the agent wrote the check the wrong way round. The full table, the steps
-the agent wrote for each report, and the miss are in [`proof/RESULTS.md`](proof/RESULTS.md).
+- **20 reports against the demo shop.** We planted those bugs and wrote those reports ourselves, in the
+  ways reports really arrive: full steps, wrong button names, a step left out, a one-line complaint, bugs
+  that are not there, and a report with no address.
+- **5 reports that other people filed in public trackers** (Choices.js, react-select, TodoMVC, GOV.UK
+  Frontend), run against the public pages they are about. For these, the expected result is what we saw
+  when we did the steps by hand first.
 
-Five reports filed by other people against public pages are being added to the same table.
+**Right on 22 of 25. No "Reproduced" on a bug that was not there.**
+
+| | Right | Of |
+|---|---|---|
+| Demo shop reports | 19 | 20 |
+| Public reports | 3 | 5 |
+
+The three it got wrong or that we do not count:
+
+- A real bug in the shop called "Not reproduced": the agent wrote the check the wrong way round.
+- A real bug in TodoMVC called "Not reproduced": the agent picked steps under which the bug changes
+  nothing the check can see.
+- A public report where "Reproduced" was the right answer but for a reason that proves nothing (the words
+  it looked for were in a hidden part of the page all along). We do not count it.
+
+The full table, the steps the agent wrote for every report, how the public reports were chosen, and what
+went wrong are in [`proof/RESULTS.md`](proof/RESULTS.md) and [`proof/README.md`](proof/README.md).
 
 ## How it is built
 

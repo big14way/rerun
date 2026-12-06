@@ -1,6 +1,6 @@
 # Results
 
-**Right on 19 of 20 reports.**
+**Right on 22 of 25 reports.**
 
 "Reproduced" on a bug that is not there: 0.
 
@@ -30,8 +30,19 @@ Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run on
 | S18 | Abuja shows the wrong delivery city | bug that is not there | Not reproduced | Not reproduced | yes | 5.1 |
 | S19 | A made-up discount code is accepted | bug that is not there | Not reproduced | Not reproduced | yes | 7.6 |
 | S20 | Remove button takes out the wrong item | no address in the report | Asked for the address | Asked for the address | yes |  |
+## Public reports filed by other people
 
-## Every wrong result
+Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run once.
+
+| Id | Report | How it was written | Expected | Rerun said | Right | Seconds |
+|---|---|---|---|---|---|---|
+| R1 | In the multiple select with remove buttons, select every choice, remove one, open the list again: the "No choices to choose from" message is said to stay. | public report, Choices-js/Choices #1247 | Not reproduced | Not reproduced | yes | 14 |
+| R2 | Create a new option in the Creatable example, then type the same text again: the menu says "No options". | public report, JedWatson/react-select #5774 | Reproduced | Reproduced | yes | 9 |
+| R3 | In the jQuery example, choose a filter and click "Clear completed": the list goes back to All. | public report, tastejs/todomvc #1869 | Reproduced | Not reproduced | **no** | 8.6 |
+| R4 | Typing an emoji into the character count field uses up more than one character of the limit ("cat" plus one emoji counts as 5). | public report, alphagov/govuk-frontend #1104 | Reproduced | Reproduced | yes | 2.7 |
+| R5 | In the Cities select, typing "lo" also lists cities that do not contain "lo", such as Leeds. | public report, Choices-js/Choices #895 | Reproduced | Reproduced | **not counted** | 3.8 |
+
+## Every result that is wrong or not counted
 
 
 - **S05 Remove deletes the wrong item** (MOBL-78). Expected "Reproduced", Rerun said "Not reproduced".
@@ -39,6 +50,23 @@ Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run on
   Rerun's comment: All steps ran, but the page does not show "Notebook".
   Why it went wrong: The report says the notebook row disappears. The agent wrote the check the wrong way round: `bug if text "Notebook"` instead of `bug if no text "Notebook"`. The steps themselves were right, and the recording shows the notebook row going.
 
+- **R3 In the jQuery example, choose a filter and click "Clear completed": the list goes back to All.** (MOBL-97). Expected "Reproduced", Rerun said "Not reproduced".
+  Steps the agent wrote: `open https://todomvc.com/examples/jquery/dist/`, `type "task 1" into "What needs to be done?"`, `press Enter`, `type "task 2" into "What needs to be done?"`, `press Enter`, `click "unnamed checkbox" number 2`, `click "Active"`, `click "Clear completed"`, `bug if no text "task 1"`.
+  Rerun's comment: Not reproduced. All steps ran, but the page shows "task 1".
+  Why it went wrong: The agent chose the Active filter and checked that "task 1" is still listed. It is listed under Active and under All alike, so the filter jumping back to All changes nothing the check can see. The bug shows with the Completed filter, where the list should stay empty.
+
+- **R5 In the Cities select, typing "lo" also lists cities that do not contain "lo", such as Leeds.** (MOBL-99). Expected "Reproduced", Rerun said "Reproduced" (matches, not counted).
+  Steps the agent wrote: `open https://choices-js.github.io/Choices/`, `click "Option groups" number 2`, `type "lo" into "Choose a city"`, `bug if text "Leeds"`.
+  Rerun's comment: Reproduced. After step 3, the page shows "Leeds".
+  Why it went wrong: The result matches, but it proves nothing, so we do not count it. The page keeps "Leeds" in a hidden list from the moment it opens, and Rerun's text check read hidden text too. The same check says "Reproduced" with no steps at all.
+
+
+## Things that happened during the runs
+
+
+- **R1** (MOBL-95): Jira's agent called the replay action twice after one Confirm, so the work item has two comments and two recordings, both "Not reproduced". The first call took 22 seconds, close to Jira's limit.
+- **R2** (MOBL-96): "unnamed combobox" number 2 is the report's "Creatable Example" (number 1 is the site's search box). Checked afterwards from the page text.
+- **R3** (MOBL-97): The first session ended on Jira's side ("I wasn't able to execute replay-bug because of a technical problem on my end") before anything ran. The work item was assigned to Rerun a second time; this is that run.
 
 ## Runs made again after a fix (not counted above)
 

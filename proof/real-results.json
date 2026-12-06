@@ -1,0 +1,96 @@
+{
+  "ranOn": "2026-12-06",
+  "site": "Jira Cloud developer site, space MOBL",
+  "runsPerReport": 1,
+  "results": [
+    {
+      "id": "R1",
+      "workItem": "MOBL-95",
+      "result": "not-reproduced",
+      "seconds": 14.0,
+      "videoAttached": true,
+      "steps": [
+        "open https://choices-js.github.io/Choices/",
+        "click \"With remove button\" number 2",
+        "click \"Choice 1\" number 2",
+        "click \"With remove button\" number 2",
+        "click \"Choice 2\" number 2",
+        "click \"With remove button\" number 2",
+        "click \"Choice 3\" number 2",
+        "click \"With remove button\" number 2",
+        "click \"Choice 4\" number 2",
+        "click \"Remove item: Choice 1\" number 1",
+        "click \"With remove button\" number 2",
+        "bug if text \"No choices to choose from\""
+      ],
+      "comment": "Not reproduced. All steps ran, but the page does not show \"No choices to choose from\".",
+      "note": "Jira's agent called the replay action twice after one Confirm, so the work item has two comments and two recordings, both \"Not reproduced\". The first call took 22 seconds, close to Jira's limit."
+    },
+    {
+      "id": "R2",
+      "workItem": "MOBL-96",
+      "result": "reproduced",
+      "seconds": 9.0,
+      "videoAttached": true,
+      "steps": [
+        "open https://react-select.com/creatable",
+        "type \"New Option\" into \"unnamed combobox\" number 2",
+        "press Enter",
+        "type \"New Option\" into \"unnamed combobox\" number 2",
+        "bug if text \"No options\""
+      ],
+      "comment": "Reproduced. After step 4, the page shows \"No options\".",
+      "note": "\"unnamed combobox\" number 2 is the report's \"Creatable Example\" (number 1 is the site's search box). Checked afterwards from the page text."
+    },
+    {
+      "id": "R3",
+      "workItem": "MOBL-97",
+      "result": "not-reproduced",
+      "seconds": 8.6,
+      "videoAttached": true,
+      "steps": [
+        "open https://todomvc.com/examples/jquery/dist/",
+        "type \"task 1\" into \"What needs to be done?\"",
+        "press Enter",
+        "type \"task 2\" into \"What needs to be done?\"",
+        "press Enter",
+        "click \"unnamed checkbox\" number 2",
+        "click \"Active\"",
+        "click \"Clear completed\"",
+        "bug if no text \"task 1\""
+      ],
+      "comment": "Not reproduced. All steps ran, but the page shows \"task 1\".",
+      "why": "The agent chose the Active filter and checked that \"task 1\" is still listed. It is listed under Active and under All alike, so the filter jumping back to All changes nothing the check can see. The bug shows with the Completed filter, where the list should stay empty.",
+      "note": "The first session ended on Jira's side (\"I wasn't able to execute replay-bug because of a technical problem on my end\") before anything ran. The work item was assigned to Rerun a second time; this is that run."
+    },
+    {
+      "id": "R4",
+      "workItem": "MOBL-98",
+      "result": "reproduced",
+      "seconds": 2.7,
+      "videoAttached": true,
+      "steps": [
+        "open https://design-system.service.gov.uk/components/character-count/default/index.html",
+        "type \"cat😹\" into \"Can you provide more detail?\"",
+        "bug if text \"You have 195 characters remaining\""
+      ],
+      "comment": "Reproduced. After step 2, the page shows \"You have 195 characters remaining\"."
+    },
+    {
+      "id": "R5",
+      "workItem": "MOBL-99",
+      "result": "reproduced",
+      "seconds": 3.8,
+      "videoAttached": true,
+      "sound": false,
+      "steps": [
+        "open https://choices-js.github.io/Choices/",
+        "click \"Option groups\" number 2",
+        "type \"lo\" into \"Choose a city\"",
+        "bug if text \"Leeds\""
+      ],
+      "comment": "Reproduced. After step 3, the page shows \"Leeds\".",
+      "why": "The result matches, but it proves nothing, so we do not count it. The page keeps \"Leeds\" in a hidden list from the moment it opens, and Rerun's text check read hidden text too. The same check says \"Reproduced\" with no steps at all."
+    }
+  ]
+}

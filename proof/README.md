@@ -34,6 +34,9 @@ is run once. A second run is made only when the first did not finish (no comment
 recorded. Wrong results are listed in `RESULTS.md` with the step and the reason. A "Reproduced" on a bug
 that is not there is the worst kind of error and is listed first.
 
+One rule was added after the runs, and it only makes the count stricter: a result that matches for a reason
+that proves nothing is **not counted** as right. That happened once (R5).
+
 ## How the five public reports were chosen
 
 A search of public trackers (TodoMVC, Choices.js, react-select, OpenStreetMap, GOV.UK Frontend, htmx,
