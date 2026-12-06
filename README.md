@@ -69,6 +69,12 @@ The three it got wrong or that we do not count:
 - A public report where "Reproduced" was the right answer but for a reason that proves nothing (the words
   it looked for were in a hidden part of the page all along). We do not count it.
 
+After the count we fixed what caused the first and the third (the agent's instructions; checks now read
+only words a person can see; controls the page left unnamed take the name of their label) and ran those
+two reports again: both now come out right. The TodoMVC one still fails when run again: what that report
+describes is which filter is highlighted, and Rerun checks words, not highlights. Runs made after a fix
+are listed apart and are not in the 22.
+
 The full table, the steps the agent wrote for every report, how the public reports were chosen, and what
 went wrong are in [`proof/RESULTS.md`](proof/RESULTS.md) and [`proof/README.md`](proof/README.md).
 
@@ -117,7 +123,9 @@ not guess.
 - Public web pages only. Pages behind a login are not supported.
 - A recorded run gets 14 seconds for its steps. Longer reports stop with "reached its time limit" and say
   at which step.
-- The check is text on the page. Bugs that are only visual (colour, layout) end as "Recorded, not checked".
+- The check is words a person can see on the page. Bugs that are only visual (colour, layout, which tab is
+  highlighted) end as "Recorded, not checked", or as a wrong "Not reproduced" when the agent picks a check
+  that cannot see them.
 - The main page only: no iframes, no drag and drop, no file upload, no double-click.
 - One confirmation click per run. Jira asks for it before an agent changes a work item.
 

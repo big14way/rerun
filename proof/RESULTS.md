@@ -58,7 +58,7 @@ Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run on
 - **R5 In the Cities select, typing "lo" also lists cities that do not contain "lo", such as Leeds.** (MOBL-99). Expected "Reproduced", Rerun said "Reproduced" (matches, not counted).
   Steps the agent wrote: `open https://choices-js.github.io/Choices/`, `click "Option groups" number 2`, `type "lo" into "Choose a city"`, `bug if text "Leeds"`.
   Rerun's comment: Reproduced. After step 3, the page shows "Leeds".
-  Why it went wrong: The result matches, but it proves nothing, so we do not count it. The page keeps "Leeds" in a hidden list from the moment it opens, and Rerun's text check read hidden text too. The same check says "Reproduced" with no steps at all.
+  Why it went wrong: The result matches, but it proves nothing, so we do not count it. The agent used a different select ("Option groups"), because the page gives the Cities select no name of its own. And the page keeps "Leeds" in a hidden list from the moment it opens, which Rerun's text check read as if it were shown. The same check said "Reproduced" with no steps at all.
 
 
 ## Things that happened during the runs
@@ -73,6 +73,12 @@ Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run on
 
 - **S05** run again on 2026-12-06 (MOBL-94): Reproduced. The agent's instructions now say which way round the check goes when a report says something disappears or stays (commit b3d9b39).
   Steps the agent wrote: `open https://rerunhq.vercel.app/shop`, `click "Add to cart" number 1`, `click "Add to cart" number 2`, `click "Cart (2)"`, `click "Remove" number 2`, `bug if text "Pen"`, `bug if no text "Notebook"`.
+
+- **R5** run again on 2026-12-06 (MOBL-101): Reproduced. Checks now read only words a person can see (commit 44a65c6), and a control the page left without a name takes the name of the label that belongs to it, so "Cities" can be used (commits b059e32, 00b1eb6, 155fe00). We looked at the last screen of this run: "lo" is in the search box and the list shows London, Leeds, Sheffield and Newcastle, the same as by hand.
+  Steps the agent wrote: `open https://choices-js.github.io/Choices/`, `click "Cities"`, `type "lo" into "Cities"`, `bug if text "Leeds"`.
+
+- **R3** run again on 2026-12-06 (MOBL-100): Not reproduced. Still wrong. The agent's instructions now say a check must be able to tell the bug from no bug; it made no difference here. The agent tried the Completed filter once while looking, could not find words that change, and went back to the Active filter. What the report describes is which filter is highlighted, and Rerun checks words, not highlights. With steps written by hand (complete one todo, choose Completed, clear completed, bug if the other todo is listed) the engine does reproduce it.
+  Steps the agent wrote: `open https://todomvc.com/examples/jquery/dist/`, `type "task 1" into "What needs to be done?"`, `press Enter`, `type "task 2" into "What needs to be done?"`, `press Enter`, `click "task 1"`, `click "Active"`, `click "Clear completed"`, `bug if no text "task 2"`.
 
 
 The reports and expected results are in this folder and were committed before the reports were run.

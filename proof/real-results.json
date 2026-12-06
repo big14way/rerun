@@ -90,7 +90,44 @@
         "bug if text \"Leeds\""
       ],
       "comment": "Reproduced. After step 3, the page shows \"Leeds\".",
-      "why": "The result matches, but it proves nothing, so we do not count it. The page keeps \"Leeds\" in a hidden list from the moment it opens, and Rerun's text check read hidden text too. The same check says \"Reproduced\" with no steps at all."
+      "why": "The result matches, but it proves nothing, so we do not count it. The agent used a different select (\"Option groups\"), because the page gives the Cities select no name of its own. And the page keeps \"Leeds\" in a hidden list from the moment it opens, which Rerun's text check read as if it were shown. The same check said \"Reproduced\" with no steps at all."
+    }
+  ],
+  "afterFix": [
+    {
+      "id": "R5",
+      "workItem": "MOBL-101",
+      "ranOn": "2026-12-06",
+      "result": "reproduced",
+      "seconds": 4.8,
+      "fix": "Checks now read only words a person can see (commit 44a65c6), and a control the page left without a name takes the name of the label that belongs to it, so \"Cities\" can be used (commits b059e32, 00b1eb6, 155fe00). We looked at the last screen of this run: \"lo\" is in the search box and the list shows London, Leeds, Sheffield and Newcastle, the same as by hand.",
+      "steps": [
+        "open https://choices-js.github.io/Choices/",
+        "click \"Cities\"",
+        "type \"lo\" into \"Cities\"",
+        "bug if text \"Leeds\""
+      ],
+      "comment": "Reproduced. After step 3, the page shows \"Leeds\"."
+    },
+    {
+      "id": "R3",
+      "workItem": "MOBL-100",
+      "ranOn": "2026-12-06",
+      "result": "not-reproduced",
+      "seconds": null,
+      "fix": "Still wrong. The agent's instructions now say a check must be able to tell the bug from no bug; it made no difference here. The agent tried the Completed filter once while looking, could not find words that change, and went back to the Active filter. What the report describes is which filter is highlighted, and Rerun checks words, not highlights. With steps written by hand (complete one todo, choose Completed, clear completed, bug if the other todo is listed) the engine does reproduce it.",
+      "steps": [
+        "open https://todomvc.com/examples/jquery/dist/",
+        "type \"task 1\" into \"What needs to be done?\"",
+        "press Enter",
+        "type \"task 2\" into \"What needs to be done?\"",
+        "press Enter",
+        "click \"task 1\"",
+        "click \"Active\"",
+        "click \"Clear completed\"",
+        "bug if no text \"task 2\""
+      ],
+      "comment": "Not reproduced. All steps ran, but the page shows \"task 2\"."
     }
   ]
 }
