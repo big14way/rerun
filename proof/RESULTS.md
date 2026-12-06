@@ -40,5 +40,12 @@ Run on 2026-12-06, Jira Cloud developer site, space MOBL. Each report was run on
   Why it went wrong: The report says the notebook row disappears. The agent wrote the check the wrong way round: `bug if text "Notebook"` instead of `bug if no text "Notebook"`. The steps themselves were right, and the recording shows the notebook row going.
 
 
+## Runs made again after a fix (not counted above)
+
+
+- **S05** run again on 2026-12-06 (MOBL-94): Reproduced. The agent's instructions now say which way round the check goes when a report says something disappears or stays (commit b3d9b39).
+  Steps the agent wrote: `open https://rerunhq.vercel.app/shop`, `click "Add to cart" number 1`, `click "Add to cart" number 2`, `click "Cart (2)"`, `click "Remove" number 2`, `bug if text "Pen"`, `bug if no text "Notebook"`.
+
+
 The reports and expected results are in this folder and were committed before the reports were run.
 The steps each run used are in the results files.

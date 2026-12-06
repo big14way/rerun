@@ -286,5 +286,25 @@
       "comment": "Not run. This report cannot be replayed yet. It does not give the address of the page where the bug happens. No page was opened.",
       "videoAttached": false
     }
+  ],
+  "afterFix": [
+    {
+      "id": "S05",
+      "workItem": "MOBL-94",
+      "ranOn": "2026-12-06",
+      "result": "reproduced",
+      "seconds": 8.0,
+      "fix": "The agent's instructions now say which way round the check goes when a report says something disappears or stays (commit b3d9b39).",
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Add to cart\" number 2",
+        "click \"Cart (2)\"",
+        "click \"Remove\" number 2",
+        "bug if text \"Pen\"",
+        "bug if no text \"Notebook\""
+      ],
+      "comment": "Reproduced. After step 6, the page does not show \"Notebook\"."
+    }
   ]
 }

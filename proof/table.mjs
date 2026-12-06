@@ -42,6 +42,8 @@ for (const set of sets) {
   );
 }
 
+const later = sets.flatMap((set) => read(set.results).afterFix ?? []);
+
 const worst = wrong.filter(({ report, got }) => got.result === 'reproduced' && report.expected !== 'reproduced');
 const lines = [
   '# Results',
@@ -61,6 +63,15 @@ const lines = [
       `  Steps the agent wrote: ${(got.steps ?? []).map((step) => `\`${step}\``).join(', ') || 'none'}.\n` +
       `  Rerun's comment: ${got.comment ?? 'none'}\n` +
       (got.why ? `  Why it went wrong: ${got.why}\n` : ''),
+  ),
+  '',
+  '## Runs made again after a fix (not counted above)',
+  '',
+  later.length === 0 ? 'None.' : '',
+  ...later.map(
+    (run) =>
+      `- **${run.id}** run again on ${run.ranOn} (${run.workItem}): ${WORDS[run.result] ?? run.result}. ${run.fix}\n` +
+      `  Steps the agent wrote: ${run.steps.map((step) => `\`${step}\``).join(', ')}.\n`,
   ),
   '',
   'The reports and expected results are in this folder and were committed before the reports were run.',
