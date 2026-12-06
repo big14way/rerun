@@ -168,13 +168,14 @@ async function overlay(page, { caption, tone, ping } = {}) {
           bar.style.background = tone === 'bad' ? '#ae2e24' : tone === 'good' ? '#1f845a' : '#172b4d';
           bar.style.borderTopColor = tone ? '#fff' : '#4c9aff';
         }
+        root.querySelector('.ping')?.remove();
         if (ping) {
           const dot = document.createElement('div');
+          dot.className = 'ping';
           dot.style.cssText =
             `position:absolute;left:${ping.x - 16}px;top:${ping.y - 16}px;width:32px;height:32px;border-radius:50%;` +
             'background:rgba(255,86,48,.45);border:2px solid #ff5630';
           root.appendChild(dot);
-          setTimeout(() => dot.remove(), 700);
         }
       },
       { caption, tone, ping },
@@ -304,7 +305,8 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         const point = await centreOf(client, node);
         if (recorder) {
           await overlay(page, { ping: point });
-          await sleep(250);
+          await recorder.hold(0.35);
+          await overlay(page, {});
         }
         await page.mouse.click(point.x, point.y);
         await settle(page);
@@ -368,9 +370,9 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         results.push({ n, text: step.text, ok: false, note: failed.reason });
         break;
       }
-      if (recorder) {
+      if (recorder && step.kind !== 'open') {
         await overlay(page, { caption: `${n}. ${step.text}` });
-        await sleep(step.kind === 'open' ? 100 : 450);
+        await recorder.hold(step.kind === 'click' ? 0.35 : 0.6);
       }
       try {
         const done = await perform(step);
@@ -378,13 +380,13 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
           results.push({ n, text: step.text, ok: true, check: true, bugSeen: done.bugSeen, note: done.note });
           if (recorder) {
             await overlay(page, { caption: `${n}. Check: ${done.note}`, tone: done.bugSeen ? 'bad' : 'good' });
-            await sleep(900);
+            await recorder.hold(1.1);
           }
         } else {
           results.push({ n, text: step.text, ok: true, note: done });
           if (recorder) {
             await overlay(page, { caption: `${n}. ${step.text}` });
-            await sleep(400);
+            await recorder.hold(0.6);
           }
         }
       } catch (error) {
@@ -427,7 +429,6 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
     if (recorder) {
       const tone = verdict === 'reproduced' ? 'bad' : verdict === 'not-reproduced' ? 'good' : '';
       await overlay(page, { caption: summary, tone });
-      await sleep(1300);
       const captured = await recorder.finish(page, ffmpegPath);
       out.video = captured.video;
       out.screenshot = captured.screenshot;
