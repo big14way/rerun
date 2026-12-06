@@ -1,3 +1,4 @@
+import { openTargets, unlistedHost } from './guard.js';
 import { callHost } from './host.js';
 import {
   attach,
@@ -37,22 +38,12 @@ async function addressProblem(key, steps) {
       'I left a comment asking for the address."'
     : 'STOP. Do not call look-at-page or replay-bug again for this work item, and do not try another address. ' +
       'Call report-missing-details with missingAddress set to true.';
-  const hosts = [];
-  for (const line of lines(steps)) {
-    const match = line.replace(/`/g, '').match(/^(?:\d+[.)]\s*)?open\s+(.+)$/i);
-    if (!match) continue;
-    try {
-      const url = new URL(match[1].trim().replace(/^"|"$/g, ''));
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('not web');
-      hosts.push(url.hostname.toLowerCase());
-    } catch {
-      return `"${match[1].trim()}" is not a web address from the report. ${stop}`;
-    }
-  }
+  const { hosts, bad } = openTargets(steps);
+  if (bad !== null) return `"${bad}" is not a web address from the report. ${stop}`;
   if (hosts.length === 0) return null;
   const report = await reportText(key);
   if (report === null) return `Work item ${key} could not be read.`;
-  const missing = hosts.find((host) => !report.includes(host));
+  const missing = unlistedHost(hosts, report);
   if (!missing) return null;
   return `The address ${missing} is not written in work item ${key}. Rerun only opens addresses that the report gives. ${stop}`;
 }

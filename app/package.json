@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "@forge/api": "^8.5.1"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
   }
 }
