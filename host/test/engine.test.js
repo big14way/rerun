@@ -96,3 +96,15 @@ test('a run that reaches its time limit stops and says at which step', async () 
   assert.ok(out.stepsNotRun >= 1);
   assert.ok(out.seconds < 8, `took ${out.seconds} s`);
 });
+
+test('controls the page gave no name can still be used', async () => {
+  const out = await go([
+    'open SHOP/pages/unnamed',
+    'select "Blue" in "unnamed combobox"',
+    'type "hello" into "unnamed textbox" number 2',
+    'click "unnamed button"',
+    'bug if text "Chose Blue, wrote hello"',
+  ]);
+  assert.equal(out.verdict, 'reproduced', out.summary);
+  assert.ok(out.screen.controls.includes('textbox "unnamed textbox" number 1'), out.screen.controls.join('; '));
+});

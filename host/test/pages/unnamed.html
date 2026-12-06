@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Controls without names</title>
+<h1>Controls without names</h1>
+<select id="colour"><option>Please select</option><option>Red</option><option>Blue</option></select>
+<input id="first">
+<input id="second">
+<button id="go"></button>
+<p id="out"></p>
+<script>
+  document.getElementById('go').addEventListener('click', () => {
+    document.getElementById('out').textContent =
+      'Chose ' + document.getElementById('colour').value + ', wrote ' + document.getElementById('second').value;
+  });
+</script>

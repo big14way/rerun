@@ -46,9 +46,13 @@ async function readTree(client) {
     const role = node.role?.value ?? '';
     if (!node.ignored && !SKIP_ROLES.has(role)) {
       const flag = (name) => node.properties?.find((p) => p.name === name)?.value?.value;
+      // A control the page gave no name still has to be reachable, so it is
+      // called "unnamed <role>"; several of them are told apart by number.
+      const given = String(node.name?.value ?? '').replace(/\s+/g, ' ').trim();
+      const unnamed = !given && CONTROL_ROLES.has(role) && role !== 'option';
       out.push({
         role,
-        name: String(node.name?.value ?? '').replace(/\s+/g, ' ').trim(),
+        name: unnamed ? `unnamed ${role}` : given,
         value: node.value?.value === undefined ? undefined : String(node.value.value),
         disabled: flag('disabled') === true,
         checked: flag('checked'),
@@ -72,7 +76,7 @@ function listControls(tree, limit = 60) {
     const key = describe(node);
     const index = (seen.get(key) ?? 0) + 1;
     seen.set(key, index);
-    let line = node.name ? key : `${node.role} (no name)`;
+    let line = key;
     if (total.get(key) > 1) line += ` number ${index}`;
     if (node.value !== undefined && node.value !== '' && EDIT_ROLES.has(node.role)) line += ` value "${node.value}"`;
     if (node.checked === 'true' || node.checked === true) line += ' (checked)';
