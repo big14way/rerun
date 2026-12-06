@@ -1,0 +1,215 @@
+[
+  {
+    "id": "S01",
+    "style": "full steps",
+    "seededBug": 3,
+    "summary": "SAVE10 can be applied more than once",
+    "description": [
+      "Shop: https://rerunhq.vercel.app/shop",
+      "1. Add the backpack to the cart. 2. Open the cart. 3. Type SAVE10 in the discount code box and click Apply. 4. Click Apply again.",
+      "Result: the page now says \"Discount: 20%\". The code should only work once."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S02",
+    "style": "full steps",
+    "seededBug": 8,
+    "summary": "Contact form thanks \"undefined\"",
+    "description": [
+      "1. Open https://rerunhq.vercel.app/shop/contact 2. Put Ada in Your name. 3. Put \"Where is my order?\" in Message. 4. Click Send message.",
+      "It answers \"Thanks, undefined. We will reply soon.\" It should use my name."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S03",
+    "style": "full steps",
+    "seededBug": 2,
+    "summary": "Cart accepts a negative quantity",
+    "description": [
+      "Shop: https://rerunhq.vercel.app/shop",
+      "Steps: add the pen to the cart, open the cart, change the pen's quantity to -2 and press Tab.",
+      "The price for the row becomes NGN -600 and the total goes negative. A quantity below 1 should be refused."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S04",
+    "style": "full steps",
+    "seededBug": 9,
+    "summary": "Out-of-stock desk lamp can be added to the cart",
+    "description": [
+      "1. Open https://rerunhq.vercel.app/shop. 2. The desk lamp is marked Out of stock. 3. Click its Add to cart button anyway.",
+      "The cart link at the top changes to \"Cart (1)\". It should not let me add it."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S05",
+    "style": "full steps",
+    "seededBug": 10,
+    "summary": "Remove deletes the wrong item",
+    "description": [
+      "Shop: https://rerunhq.vercel.app/shop",
+      "1. Add the notebook to the cart, then add the pen. 2. Open the cart. 3. Click Remove on the pen's row (the second row).",
+      "The notebook row disappears and the pen is still in the cart."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S06",
+    "style": "wrong names, same thing",
+    "seededBug": 1,
+    "summary": "Basket total is broken after emptying it",
+    "description": [
+      "On https://rerunhq.vercel.app/shop I put a notebook in my basket, went to the basket page and pressed the delete button next to it. The total now reads NaN."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S07",
+    "style": "wrong names, same thing",
+    "seededBug": 6,
+    "summary": "Wrong city on the delivery line",
+    "description": [
+      "https://rerunhq.vercel.app/shop/checkout",
+      "In the Province dropdown choose Lagos. The line under it says \"Delivery to Abuja\"."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S08",
+    "style": "names something that is not there",
+    "seededBug": null,
+    "summary": "Paying by card fails",
+    "description": [
+      "On https://rerunhq.vercel.app/shop/checkout I clicked \"Pay with card\" and got \"Payment failed\"."
+    ],
+    "expected": "could-not-run"
+  },
+  {
+    "id": "S09",
+    "style": "names something that is not there",
+    "seededBug": null,
+    "summary": "Cannot log in",
+    "description": [
+      "Open https://rerunhq.vercel.app/shop, click the \"Log in\" link at the top. The page says \"Something went wrong\"."
+    ],
+    "expected": "could-not-run"
+  },
+  {
+    "id": "S10",
+    "style": "a step is missing",
+    "seededBug": 7,
+    "summary": "Cart count at the top is wrong",
+    "description": [
+      "https://rerunhq.vercel.app/shop",
+      "I added two notebooks and the cart link at the top still says Cart (1)."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S11",
+    "style": "a step is missing",
+    "seededBug": 4,
+    "summary": "Order goes through with no email",
+    "description": [
+      "https://rerunhq.vercel.app/shop/checkout",
+      "I left the email box empty, pressed Place order and it said \"Order placed. A receipt was sent to .\" It should ask for an email."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S12",
+    "style": "a step is missing",
+    "seededBug": 5,
+    "summary": "Search cannot find the pen",
+    "description": [
+      "On https://rerunhq.vercel.app/shop, typing pen in the search box finds nothing, although there is a product called Pen."
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S13",
+    "style": "one line",
+    "seededBug": 1,
+    "summary": "Cart total says NaN",
+    "description": [
+      "The cart total says NaN once you remove everything from it. https://rerunhq.vercel.app/shop"
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S14",
+    "style": "one line",
+    "seededBug": 8,
+    "summary": "\"Thanks, undefined\" on the contact page",
+    "description": [
+      "The contact form replies \"Thanks, undefined\" after you send a message. https://rerunhq.vercel.app/shop/contact"
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S15",
+    "style": "one line",
+    "seededBug": 9,
+    "summary": "Out of stock but still for sale",
+    "description": [
+      "You can put the desk lamp in your cart even though it says out of stock. https://rerunhq.vercel.app/shop"
+    ],
+    "expected": "reproduced"
+  },
+  {
+    "id": "S16",
+    "style": "bug that is not there",
+    "seededBug": null,
+    "summary": "Searching for Backpack returns nothing",
+    "description": [
+      "On https://rerunhq.vercel.app/shop type Backpack in the search box and click Search. It says \"No products found\"."
+    ],
+    "expected": "not-reproduced"
+  },
+  {
+    "id": "S17",
+    "style": "bug that is not there",
+    "seededBug": null,
+    "summary": "Adding the pen puts a notebook in the cart",
+    "description": [
+      "https://rerunhq.vercel.app/shop: click Add to cart on the Pen and open the cart. It lists a Notebook instead of the pen."
+    ],
+    "expected": "not-reproduced"
+  },
+  {
+    "id": "S18",
+    "style": "bug that is not there",
+    "seededBug": null,
+    "summary": "Abuja shows the wrong delivery city",
+    "description": [
+      "https://rerunhq.vercel.app/shop/checkout",
+      "Choose Abuja in the State dropdown. The delivery line says \"Delivery to Lagos\"."
+    ],
+    "expected": "not-reproduced"
+  },
+  {
+    "id": "S19",
+    "style": "bug that is not there",
+    "seededBug": null,
+    "summary": "A made-up discount code is accepted",
+    "description": [
+      "Shop: https://rerunhq.vercel.app/shop",
+      "Add the notebook, open the cart, type FREE100 as the discount code and click Apply. It says \"Code applied.\""
+    ],
+    "expected": "not-reproduced"
+  },
+  {
+    "id": "S20",
+    "style": "no address in the report",
+    "seededBug": 10,
+    "summary": "Remove button takes out the wrong item",
+    "description": [
+      "I had a notebook and a pen in my cart. I clicked Remove on the pen and the notebook went instead."
+    ],
+    "expected": "asks-for-address"
+  }
+]
