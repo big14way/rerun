@@ -7,6 +7,17 @@ const LABEL = {
   recorded: 'Recorded, not checked',
 };
 
+// Everything written in the report (summary, description, environment and
+// comments) as one lower-case string, or null when it cannot be read.
+export async function reportText(issueKey) {
+  const response = await api
+    .asApp()
+    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,environment,comment`);
+  if (!response.ok) return null;
+  const { fields } = await response.json();
+  return JSON.stringify(fields).toLowerCase();
+}
+
 // Uploads files to the work item in one request.
 export async function attach(issueKey, files) {
   const boundary = `----rerun${Date.now()}${Math.round(Math.random() * 1e6)}`;
@@ -36,7 +47,9 @@ const item = (...content) => ({ type: 'listItem', content: [paragraph(...content
 
 // The comment the whole team sees: the result first, then each step.
 export function buildComment(run, steps, fileNames) {
-  const content = [paragraph(text(`Rerun: ${LABEL[run.verdict] ?? run.verdict}. `, [{ type: 'strong' }]), text(run.summary))];
+  const label = LABEL[run.verdict] ?? run.verdict;
+  const rest = run.summary.startsWith(`${label}.`) ? run.summary.slice(label.length + 1).trim() : run.summary;
+  const content = [paragraph(text(`Rerun: ${label}. `, [{ type: 'strong' }]), text(rest))];
   const done = new Map(run.steps.map((step) => [step.n, step]));
   content.push({
     type: 'orderedList',

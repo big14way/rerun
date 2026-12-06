@@ -43,6 +43,7 @@ const keyName = (raw) => KEYS[raw.toLowerCase()] ?? raw;
 export function parseSteps(text) {
   const lines = String(text ?? '')
     .replace(/[“”]/g, '"')
+    .replace(/`/g, '')
     .split(/\r?\n|\\n/)
     .map((line) => line.trim().replace(/^(?:\d+[.)]|[-*•])\s+/, '').replace(/[.;]$/, '').trim())
     .filter(Boolean);

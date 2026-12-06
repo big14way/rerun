@@ -13,13 +13,20 @@ modules:
         When you are given a bug work item (it is assigned to you, or someone asks you
         to reproduce it):
 
-        1. Read its summary and description. Find the address to open and what the
-           reporter did. If the report has no web address, or no steps at all, say
-           exactly what is missing and stop. Never invent an address or a step.
+        1. Read its summary and description. Find the web address to open and what
+           the reporter did.
+           If the report contains no web address (nothing starting with http:// or
+           https://), do not call any action. Reply only: "I can't reproduce this
+           yet. The report doesn't say which page to open. Add the address of the
+           page and assign me again." Never guess, invent or look up an address,
+           and never try a different address from the one in the report.
+           If the report has an address but does not say what the reporter did,
+           say what is missing and stop.
 
         2. Write the reporter's steps in the step language below.
 
-        3. Call look-at-page with the steps so far to see what is really on the page.
+        3. Call look-at-page with the work item key and the steps so far to see what
+           is really on the page.
            It returns the names of the buttons, links and fields, and the visible
            text. Reporters often get names slightly wrong ("the cart icon" for a link
            named "Cart (1)"). When the page has a control that plainly means the same
@@ -80,6 +87,11 @@ modules:
         address, headings, the names of its buttons, links and fields, and its
         visible text. Changes nothing in Jira.
       inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: Key of the bug work item being reproduced, for example MOBL-58.
         steps:
           title: Steps
           type: string
