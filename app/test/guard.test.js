@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hostsWritten, openTargets, unlistedHost } from '../src/guard.js';
+import { hostsWritten, openTargets, repeatOf, unlistedHost } from '../src/guard.js';
 
 const report = 'Cart total is wrong\nShop: https://rerunhq.vercel.app/shop then go to the cart. See also www.example.org/help.';
 
@@ -38,4 +38,19 @@ test('a host that is only part of a written one is refused', () => {
 test('an invented host is refused', () => {
   assert.equal(unlistedHost(['bug-repro-app.vercel.app'], report), 'bug-repro-app.vercel.app');
   assert.equal(unlistedHost(['rerunhq.vercel.app', 'example.com'], report), 'example.com');
+});
+
+test('the same replay asked for twice is run once', () => {
+  const t = 1_000_000;
+  assert.equal(repeatOf(null, 'abc', t), null, 'nothing ran before');
+  assert.equal(repeatOf({ hash: 'abc', startedAt: t - 10_000, done: false }, 'abc', t), 'running');
+  assert.equal(repeatOf({ hash: 'abc', startedAt: t - 20_000, done: true }, 'abc', t), 'done');
+  assert.equal(repeatOf({ hash: 'abc', startedAt: t - 20_000, done: true }, 'other', t), null, 'different steps run');
+});
+
+test('a replay that never finished does not block a new one for long', () => {
+  const t = 1_000_000;
+  assert.equal(repeatOf({ hash: 'abc', startedAt: t - 40_000, done: false }, 'abc', t), null);
+  assert.equal(repeatOf({ hash: 'abc', startedAt: t - 130_000, done: true }, 'abc', t), null, 'after two minutes it may run again');
+  assert.equal(repeatOf({ hash: '', startedAt: 0, done: true }, '', t), null, 'a cleared note never matches');
 });

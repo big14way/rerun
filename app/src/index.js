@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { openTargets, unlistedHost } from './guard.js';
+import { openTargets, repeatOf, unlistedHost } from './guard.js';
 import { callHost } from './host.js';
 import {
   attach,
@@ -27,8 +27,6 @@ const lines = (steps) =>
 const keyOf = (payload) => String(payload.issueKey ?? payload.context?.jira?.issueKey ?? '').trim().toUpperCase();
 const KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 const MAX_LOOKS = 6;
-const SAME_RUN_MS = 2 * 60 * 1000;
-const RUNNING_MS = 30 * 1000;
 const DONE = 'Finished. This work item needs no more actions from you. Do not call look-at-page, replay-bug or report-missing-details again. Reply to the person with the summary and stop.';
 
 // Rerun opens only addresses that the report itself gives. Returns the
@@ -104,12 +102,10 @@ export async function replayBug(payload) {
   // do not record and comment twice.
   const hash = createHash('sha256').update(lines(payload.steps).join('\n')).digest('hex').slice(0, 16);
   const earlier = await readRun(key);
-  // A call that never finished (Jira stops a function after 25 seconds) only
-  // counts as running for half a minute.
-  const age = started - (earlier?.startedAt ?? 0);
-  if (earlier?.hash === hash && age < (earlier.done ? SAME_RUN_MS : RUNNING_MS)) {
-    log('run-repeat', { key, done: earlier.done === true });
-    return earlier.done
+  const repeat = repeatOf(earlier, hash, started);
+  if (repeat) {
+    log('run-repeat', { key, state: repeat });
+    return repeat === 'done'
       ? { ok: true, verdict: earlier.verdict, summary: earlier.summary, commentAdded: true, next: DONE }
       : {
           ok: true,

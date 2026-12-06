@@ -45,3 +45,17 @@ export function unlistedHost(hosts, reportText) {
   const written = new Set([...hostsWritten(reportText)].map(bare));
   return hosts.find((host) => !written.has(bare(host))) ?? null;
 }
+
+// Whether a replay asked for now repeats one that is running or just ended.
+// `earlier` is the note kept on the work item: { hash, startedAt, done }.
+// A call that never finished (Jira stops a function after 25 seconds) only
+// counts as running for half a minute; a finished one counts for two minutes.
+export const SAME_RUN_MS = 2 * 60 * 1000;
+export const RUNNING_MS = 30 * 1000;
+
+export function repeatOf(earlier, hash, now) {
+  if (!earlier || !earlier.hash || earlier.hash !== hash) return null;
+  const age = now - (earlier.startedAt ?? 0);
+  if (earlier.done) return age < SAME_RUN_MS ? 'done' : null;
+  return age < RUNNING_MS ? 'running' : null;
+}
