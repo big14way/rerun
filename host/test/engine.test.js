@@ -141,4 +141,6 @@ test('an unnamed control takes the name of the label that belongs to it', async 
   assert.ok(controls.includes('combobox "Cities"'), controls);
   assert.ok(controls.includes('checkbox "buy milk"'), controls);
   assert.ok(controls.includes('button "unnamed button"'), controls);
+  // The field inside this widget already answers to "Town": one match, not two.
+  assert.equal(box.screen.controls.filter((line) => line.includes('"Town"')).length, 1, controls);
 });

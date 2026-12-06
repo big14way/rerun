@@ -63,7 +63,8 @@ async function readTree(client) {
     const children = (node.childIds ?? []).map((id) => byId.get(id)).filter(Boolean);
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
   }
-  await borrowLabels(client, out.filter((node) => node.unnamed && node.backendId).slice(0, 40));
+  const named = new Set(out.filter((node) => !node.unnamed && CONTROL_ROLES.has(node.role)).map((node) => norm(node.name)));
+  await borrowLabels(client, out.filter((node) => node.unnamed && node.backendId).slice(0, 40), named);
   return out;
 }
 
@@ -90,7 +91,7 @@ function labelNearby() {
 // Gives unnamed controls the name of the label that visibly belongs to them,
 // so "Cities" can be clicked even when the page never tied the two together.
 // The rest stay "unnamed <role>".
-async function borrowLabels(client, nodes) {
+async function borrowLabels(client, nodes, named) {
   const found = await Promise.all(
     nodes.map(async (node) => {
       try {
@@ -107,13 +108,14 @@ async function borrowLabels(client, nodes) {
       }
     }),
   );
-  // A widget is often several nested controls around one hidden field. Only
-  // the outermost takes the field's label, or the name would match twice.
+  // A widget is often several nested controls around one field. Only the
+  // outermost takes the field's label, and none does when the field itself
+  // already answers to that name, or the name would match twice.
   const taken = new Set();
   for (const [i, node] of nodes.entries()) {
     const label = String(found[i]?.label ?? '').replace(/\s+/g, ' ').trim();
     const via = found[i]?.via;
-    if (!label || (via && taken.has(via))) continue;
+    if (!label || (via && (taken.has(via) || named.has(norm(label))))) continue;
     if (via) taken.add(via);
     node.name = label.slice(0, 80);
   }
@@ -121,7 +123,7 @@ async function borrowLabels(client, nodes) {
 
 const describe = (node) => `${node.role} "${node.name}"`;
 
-function listControls(tree, limit = 60) {
+function listControls(tree, limit = 120) {
   const controls = tree.filter((node) => CONTROL_ROLES.has(node.role) && node.role !== 'option');
   const seen = new Map();
   const total = new Map();
@@ -307,7 +309,7 @@ async function describeScreen(page, client) {
     address: page.url(),
     headings: tree.filter((node) => node.role === 'heading' && node.name).slice(0, 12).map((node) => node.name),
     controls: listControls(tree),
-    text: text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 1500),
+    text: text.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 3000),
   };
 }
 
