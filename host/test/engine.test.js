@@ -86,3 +86,13 @@ test('private addresses are refused', async () => {
   const out = await runSteps(steps);
   assert.equal(out.verdict, 'could-not-run');
 });
+
+test('a run that reaches its time limit stops and says at which step', async () => {
+  const out = await go(['open SHOP/shop', 'wait 5', 'wait 5', 'click "Add to cart" number 1', 'bug if text "Cart (1)"'], {
+    budgetMs: 3000,
+  });
+  assert.equal(out.verdict, 'could-not-run');
+  assert.match(out.summary, /time limit of 3 seconds/);
+  assert.ok(out.stepsNotRun >= 1);
+  assert.ok(out.seconds < 8, `took ${out.seconds} s`);
+});

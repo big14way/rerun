@@ -22,7 +22,9 @@ export async function handle(req, res, { record }) {
   try {
     let ffmpegPath;
     if (record) ffmpegPath = process.env.FFMPEG_PATH ?? (await import('ffmpeg-static')).default;
-    const result = await runSteps(parsed.steps, { record, ffmpegPath, budgetMs: record ? 60000 : 40000 });
+    // Jira gives an agent's action 25 seconds in all. A recorded run also has
+    // to build the video and be attached, so its steps get less.
+    const result = await runSteps(parsed.steps, { record, ffmpegPath, budgetMs: record ? 14000 : 16000 });
     const { video, screenshot, ...report } = result;
     if (video) report.videoBase64 = video.toString('base64');
     if (screenshot) report.screenshotBase64 = screenshot.toString('base64');

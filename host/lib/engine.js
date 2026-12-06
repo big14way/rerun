@@ -225,6 +225,9 @@ async function describeScreen(page, client) {
 // last screen. The verdict is worked out here from what the browser did.
 export async function runSteps(steps, { record = false, allowLocal = false, budgetMs = 60000, ffmpegPath } = {}) {
   const started = Date.now();
+  // Milliseconds still available for steps. Whoever called us has its own
+  // limit, so a run must stop and report rather than be cut off mid-way.
+  const left = () => budgetMs - (Date.now() - started);
   const results = [];
   const dialogs = [];
   const pageErrors = [];
@@ -265,7 +268,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         if (problem) throw new StepError(`cannot open ${step.url}: ${problem}`);
         let response;
         try {
-          response = await page.goto(step.url, { waitUntil: 'load', timeout: 20000 });
+          response = await page.goto(step.url, { waitUntil: 'load', timeout: Math.max(3000, Math.min(15000, left())) });
         } catch (error) {
           throw new StepError(`could not open ${step.url}: ${String(error?.message ?? error).split('\n')[0]}`);
         }
@@ -274,7 +277,7 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         return `opened "${await page.title()}"`;
       }
       if (step.kind === 'wait') {
-        await sleep(step.seconds * 1000);
+        await sleep(Math.max(0, Math.min(step.seconds * 1000, left())));
         return `waited ${step.seconds} s`;
       }
       if (step.kind === 'press') {
@@ -365,8 +368,8 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
     let failed = null;
     for (const [index, step] of steps.entries()) {
       const n = index + 1;
-      if (Date.now() - started > budgetMs) {
-        failed = { n, reason: `ran out of time (${Math.round(budgetMs / 1000)} seconds)` };
+      if (left() <= 0) {
+        failed = { n, reason: `the run reached its time limit of ${Math.round(budgetMs / 1000)} seconds before this step` };
         results.push({ n, text: step.text, ok: false, note: failed.reason });
         break;
       }
