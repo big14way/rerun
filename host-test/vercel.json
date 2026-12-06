@@ -1,8 +1,0 @@
-{
-  "functions": {
-    "api/run.js": {
-      "maxDuration": 60,
-      "includeFiles": "node_modules/{@sparticuz/chromium/bin,ffmpeg-static}/**"
-    }
-  }
-}

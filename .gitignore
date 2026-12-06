@@ -3,3 +3,5 @@ node_modules/
 .session/
 ref/
 spike/
+host-test/
+spike2/

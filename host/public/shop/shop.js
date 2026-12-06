@@ -8,7 +8,7 @@ const PRODUCTS = [
 ];
 const DELIVERY = { Delta: 1500, Lagos: 2500, Abuja: 3500, Rivers: 2000 };
 
-const money = (n) => '₦' + Number(n).toLocaleString('en-NG');
+const money = (n) => 'NGN ' + Number(n).toLocaleString('en-NG');
 const $ = (selector) => document.querySelector(selector);
 const load = (key, fallback) => {
   try {
