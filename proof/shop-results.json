@@ -1,0 +1,290 @@
+{
+  "ranOn": "2026-12-06",
+  "site": "Jira Cloud developer site, space MOBL",
+  "runsPerReport": 1,
+  "results": [
+    {
+      "id": "S01",
+      "workItem": "MOBL-74",
+      "result": "reproduced",
+      "seconds": 5.6,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 3",
+        "click \"Cart (1)\"",
+        "type \"SAVE10\" into \"Discount code\"",
+        "click \"Apply\"",
+        "click \"Apply\"",
+        "bug if text \"Discount: 20%\""
+      ],
+      "comment": "After step 6, the page shows \"Discount: 20%\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S02",
+      "workItem": "MOBL-75",
+      "result": "reproduced",
+      "seconds": 4.1,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/contact",
+        "type \"Ada\" into \"Your name\"",
+        "type \"Where is my order?\" into \"Message\"",
+        "click \"Send message\"",
+        "bug if text \"Thanks, undefined. We will reply soon.\""
+      ],
+      "comment": "After step 4, the page shows \"Thanks, undefined. We will reply soon.\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S03",
+      "workItem": "MOBL-76",
+      "result": "reproduced",
+      "seconds": 4.5,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 2",
+        "click \"Cart (1)\"",
+        "type \"-2\" into \"Quantity for Pen\"",
+        "press Tab",
+        "bug if text \"NGN -600\""
+      ],
+      "comment": "After step 5, the page shows \"NGN -600\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S04",
+      "workItem": "MOBL-77",
+      "result": "reproduced",
+      "seconds": 2.3,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 4",
+        "bug if text \"Cart (1)\""
+      ],
+      "comment": "After step 2, the page shows \"Cart (1)\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S05",
+      "workItem": "MOBL-78",
+      "result": "not-reproduced",
+      "seconds": 7.5,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Add to cart\" number 2",
+        "click \"Cart (2)\"",
+        "click \"Remove\" number 2",
+        "bug if text \"Notebook\""
+      ],
+      "comment": "All steps ran, but the page does not show \"Notebook\".",
+      "videoAttached": true,
+      "why": "The report says the notebook row disappears. The agent wrote the check the wrong way round: `bug if text \"Notebook\"` instead of `bug if no text \"Notebook\"`. The steps themselves were right, and the recording shows the notebook row going."
+    },
+    {
+      "id": "S06",
+      "workItem": "MOBL-79",
+      "result": "reproduced",
+      "seconds": 3.9,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Cart (1)\"",
+        "click \"Remove\"",
+        "bug if text \"NaN\""
+      ],
+      "comment": "After step 4, the page shows \"NaN\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S07",
+      "workItem": "MOBL-80",
+      "result": "reproduced",
+      "seconds": 2.2,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/checkout",
+        "select \"Lagos\" in \"State\"",
+        "bug if text \"Delivery to Abuja\""
+      ],
+      "comment": "After step 2, the page shows \"Delivery to Abuja\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S08",
+      "workItem": "MOBL-81",
+      "result": "could-not-run",
+      "seconds": 1.4,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/checkout",
+        "click \"Pay with card\"",
+        "bug if text \"Payment failed\""
+      ],
+      "comment": "Could not run step 2 (click \"Pay with card\"): nothing on the page is named \"Pay with card\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S09",
+      "workItem": "MOBL-82",
+      "result": "could-not-run",
+      "seconds": 1.3,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Log in\"",
+        "bug if text \"Something went wrong\""
+      ],
+      "comment": "Could not run step 2 (click \"Log in\"): nothing on the page is named \"Log in\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S10",
+      "workItem": "MOBL-83",
+      "result": "reproduced",
+      "seconds": 3.2,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Add to cart\" number 1",
+        "bug if text \"Cart (1)\""
+      ],
+      "comment": "After step 3, the page shows \"Cart (1)\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S11",
+      "workItem": "MOBL-84",
+      "result": "reproduced",
+      "seconds": 3.2,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/checkout",
+        "type \"John Doe\" into \"Full name\"",
+        "click \"Place order\"",
+        "bug if text \"Order placed. A receipt was sent to .\""
+      ],
+      "comment": "After step 3, the page shows \"Order placed. A receipt was sent to .\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S12",
+      "workItem": "MOBL-85",
+      "result": "reproduced",
+      "seconds": 3.0,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "type \"pen\" into \"Search products\"",
+        "click \"Search\"",
+        "bug if text \"No products found\""
+      ],
+      "comment": "After step 3, the page shows \"No products found\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S13",
+      "workItem": "MOBL-86",
+      "result": "reproduced",
+      "seconds": 3.9,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Cart (1)\"",
+        "click \"Remove\"",
+        "bug if text \"NaN\""
+      ],
+      "comment": "After step 4, the page shows \"NaN\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S14",
+      "workItem": "MOBL-87",
+      "result": "reproduced",
+      "seconds": 3.8,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/contact",
+        "type \"John Doe\" into \"Your name\"",
+        "type \"Hello\" into \"Message\"",
+        "click \"Send message\"",
+        "bug if text \"Thanks, undefined\""
+      ],
+      "comment": "After step 4, the page shows \"Thanks, undefined\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S15",
+      "workItem": "MOBL-88",
+      "result": "reproduced",
+      "seconds": 2.4,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 4",
+        "bug if no text \"Cart (0)\""
+      ],
+      "comment": "After step 2, the page does not show \"Cart (0)\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S16",
+      "workItem": "MOBL-89",
+      "result": "not-reproduced",
+      "seconds": 5.9,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "type \"Backpack\" into \"Search products\"",
+        "click \"Search\"",
+        "bug if text \"No products found\""
+      ],
+      "comment": "All steps ran, but the page does not show \"No products found\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S17",
+      "workItem": "MOBL-90",
+      "result": "not-reproduced",
+      "seconds": 5.9,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 2",
+        "click \"Cart (1)\"",
+        "bug if text \"Notebook\""
+      ],
+      "comment": "All steps ran, but the page does not show \"Notebook\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S18",
+      "workItem": "MOBL-91",
+      "result": "not-reproduced",
+      "seconds": 5.1,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop/checkout",
+        "select \"Abuja\" in \"State\"",
+        "bug if text \"Delivery to Lagos\""
+      ],
+      "comment": "All steps ran, but the page does not show \"Delivery to Lagos\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S19",
+      "workItem": "MOBL-92",
+      "result": "not-reproduced",
+      "seconds": 7.6,
+      "steps": [
+        "open https://rerunhq.vercel.app/shop",
+        "click \"Add to cart\" number 1",
+        "click \"Cart (1)\"",
+        "type \"FREE100\" into \"Discount code\"",
+        "click \"Apply\"",
+        "bug if text \"Code applied.\""
+      ],
+      "comment": "All steps ran, but the page does not show \"Code applied.\".",
+      "videoAttached": true
+    },
+    {
+      "id": "S20",
+      "workItem": "MOBL-93",
+      "result": "asks-for-address",
+      "seconds": null,
+      "steps": [],
+      "comment": "Not run. This report cannot be replayed yet. It does not give the address of the page where the bug happens. No page was opened.",
+      "videoAttached": false
+    }
+  ]
+}
