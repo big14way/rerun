@@ -4,8 +4,10 @@
 <h1>Labels beside controls</h1>
 <label for="cities">Cities</label>
 <div id="widget" role="combobox" tabindex="0" style="border:1px solid #888;padding:6px;width:200px">
-  <span id="shown">Choose a city</span>
-  <select id="cities" hidden><option>Leeds</option><option>London</option></select>
+  <div role="combobox" tabindex="-1">
+    <span id="shown">Choose a city</span>
+    <select id="cities" hidden><option>Leeds</option><option>London</option></select>
+  </div>
 </div>
 <ul style="list-style:none">
   <li><input type="checkbox" class="toggle"><label>buy milk</label></li>

@@ -70,28 +70,28 @@ async function readTree(client) {
 // The label a person would read as belonging to a control the page left
 // without a name. Runs inside the page, with the control as `this`.
 function labelNearby() {
-  if (!(this instanceof Element)) return '';
+  if (!(this instanceof Element)) return { label: '' };
   const read = (el) => (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
   // A label the page points at something inside this control: widgets often
   // wrap the real field and hide it.
   const ids = [...this.querySelectorAll('[id]')].map((el) => el.id).filter(Boolean).slice(0, 20);
   for (const id of ids) {
     const label = document.querySelector(`label[for="${CSS.escape(id)}"]`);
-    if (label && read(label)) return read(label);
+    if (label && read(label)) return { label: read(label), via: id };
   }
   // A label wrapped around it.
   const around = this.closest('label');
-  if (around && read(around)) return read(around);
+  if (around && read(around)) return { label: read(around) };
   // A label right beside it that points at nothing else.
   const free = (el) => el && el.tagName === 'LABEL' && !el.htmlFor && read(el);
-  return free(this.nextElementSibling) || free(this.previousElementSibling) || '';
+  return { label: free(this.nextElementSibling) || free(this.previousElementSibling) || '' };
 }
 
 // Gives unnamed controls the name of the label that visibly belongs to them,
 // so "Cities" can be clicked even when the page never tied the two together.
 // The rest stay "unnamed <role>".
 async function borrowLabels(client, nodes) {
-  await Promise.all(
+  const found = await Promise.all(
     nodes.map(async (node) => {
       try {
         const { object } = await client.send('DOM.resolveNode', { backendNodeId: node.backendId });
@@ -100,13 +100,23 @@ async function borrowLabels(client, nodes) {
           functionDeclaration: labelNearby.toString(),
           returnByValue: true,
         });
-        const label = String(result?.value ?? '').replace(/\s+/g, ' ').trim();
-        if (label) node.name = label.slice(0, 80);
+        return result?.value ?? null;
       } catch {
         // The node went away while we were reading; it keeps its plain name.
+        return null;
       }
     }),
   );
+  // A widget is often several nested controls around one hidden field. Only
+  // the outermost takes the field's label, or the name would match twice.
+  const taken = new Set();
+  for (const [i, node] of nodes.entries()) {
+    const label = String(found[i]?.label ?? '').replace(/\s+/g, ' ').trim();
+    const via = found[i]?.via;
+    if (!label || (via && taken.has(via))) continue;
+    if (via) taken.add(via);
+    node.name = label.slice(0, 80);
+  }
 }
 
 const describe = (node) => `${node.role} "${node.name}"`;
