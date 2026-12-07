@@ -59,3 +59,13 @@ export function repeatOf(earlier, hash, now) {
   if (earlier.done) return age < SAME_RUN_MS ? 'done' : null;
   return age < RUNNING_MS ? 'running' : null;
 }
+
+// What a log line may carry. In development everything, to see what the
+// agent tried. Anywhere else nothing from the customer's site: no work item
+// keys, no steps, no page text, only what happened and how long it took.
+const PLAIN = new Set(['ok', 'verdict', 'ms', 'status', 'looks', 'state', 'noAddress', 'noSteps']);
+
+export function logFields(fields, environment) {
+  if (environment === 'DEVELOPMENT') return fields;
+  return Object.fromEntries(Object.entries(fields).filter(([name]) => PLAIN.has(name)));
+}

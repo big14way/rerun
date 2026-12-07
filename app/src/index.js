@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { openTargets, repeatOf, unlistedHost } from './guard.js';
+import { getAppContext } from '@forge/api';
+import { logFields, openTargets, repeatOf, unlistedHost } from './guard.js';
 import { callHost } from './host.js';
 import {
   attach,
@@ -17,7 +18,14 @@ import {
 } from './jira.js';
 import { SAMPLES, sampleDescription } from './samples.js';
 
-const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }));
+const environment = () => {
+  try {
+    return getAppContext().environmentType;
+  } catch {
+    return 'UNKNOWN';
+  }
+};
+const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...logFields(fields, environment()) }));
 const lines = (steps) =>
   String(steps ?? '')
     .split(/\r?\n|\\n/)

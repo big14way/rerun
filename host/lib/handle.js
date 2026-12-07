@@ -30,7 +30,9 @@ export async function handle(req, res, { record }) {
     if (screenshot) report.screenshotBase64 = screenshot.toString('base64');
     return res.status(200).json(report);
   } catch (error) {
-    console.error(JSON.stringify({ event: 'engine-error', message: String(error?.message ?? error).slice(0, 400) }));
+    // The message is kept for fixing the engine; addresses are taken out of it.
+    const message = String(error?.message ?? error).replace(/https?:\/\/\S+/g, '<address>').slice(0, 400);
+    console.error(JSON.stringify({ event: 'engine-error', message }));
     return res.status(200).json({ ok: false, problem: 'The browser could not be started or stopped. Try again.' });
   }
 }

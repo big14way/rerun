@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hostsWritten, openTargets, repeatOf, unlistedHost } from '../src/guard.js';
+import { hostsWritten, logFields, openTargets, repeatOf, unlistedHost } from '../src/guard.js';
 
 const report = 'Cart total is wrong\nShop: https://rerunhq.vercel.app/shop then go to the cart. See also www.example.org/help.';
 
@@ -53,4 +53,11 @@ test('a replay that never finished does not block a new one for long', () => {
   assert.equal(repeatOf({ hash: 'abc', startedAt: t - 40_000, done: false }, 'abc', t), null);
   assert.equal(repeatOf({ hash: 'abc', startedAt: t - 130_000, done: true }, 'abc', t), null, 'after two minutes it may run again');
   assert.equal(repeatOf({ hash: '', startedAt: 0, done: true }, '', t), null, 'a cleared note never matches');
+});
+
+test('outside development, logs carry nothing from the customer site', () => {
+  const fields = { key: 'ABC-1', steps: ['open https://example.com'], problem: 'nothing is named "Pay"', verdict: 'reproduced', ms: 4200, ok: true };
+  assert.deepEqual(logFields(fields, 'DEVELOPMENT'), fields);
+  assert.deepEqual(logFields(fields, 'PRODUCTION'), { verdict: 'reproduced', ms: 4200, ok: true });
+  assert.deepEqual(logFields({ projectKey: 'ABC', keys: ['ABC-2'] }, 'UNKNOWN'), {});
 });
