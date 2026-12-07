@@ -115,7 +115,7 @@
       "ranOn": "2026-12-06",
       "result": "not-reproduced",
       "seconds": null,
-      "fix": "Still wrong. The agent's instructions now say a check must be able to tell the bug from no bug; it made no difference here. The agent tried the Completed filter once while looking, could not find words that change, and went back to the Active filter. What the report describes is which filter is highlighted, and Rerun checks words, not highlights. With steps written by hand (complete one todo, choose Completed, clear completed, bug if the other todo is listed) the engine does reproduce it.",
+      "fix": "Still wrong on this second run. The agent's instructions now say a check must be able to tell the bug from no bug; it made no difference here. The agent tried the Completed filter once while looking, could not find words that change, and went back to the Active filter. What the report describes is which filter is highlighted, and Rerun checks words, not highlights. With steps written by hand (complete one todo, choose Completed, clear completed, bug if the other todo is listed) the engine does reproduce it.",
       "steps": [
         "open https://todomvc.com/examples/jquery/dist/",
         "type \"task 1\" into \"What needs to be done?\"",
@@ -128,6 +128,26 @@
         "bug if no text \"task 2\""
       ],
       "comment": "Not reproduced. All steps ran, but the page shows \"task 2\"."
+    },
+    {
+      "id": "R3",
+      "workItem": "MOBL-103",
+      "ranOn": "2026-12-07",
+      "result": "reproduced",
+      "seconds": 10.3,
+      "fix": "Third run, after a new kind of check was added: bug if \"Name\" is selected / is not selected, for reports about which tab or filter is chosen (commit 3f5fa5e and the one after it). On the same page, the same steps without \"Clear completed\" give \"Not reproduced\", so the check can tell the two apart.",
+      "steps": [
+        "open https://todomvc.com/examples/jquery/dist/",
+        "type \"task 1\" into \"What needs to be done?\"",
+        "press Enter",
+        "type \"task 2\" into \"What needs to be done?\"",
+        "press Enter",
+        "click \"task 1\"",
+        "click \"Completed\"",
+        "click \"Clear completed\"",
+        "bug if \"All\" is selected"
+      ],
+      "comment": "Reproduced. After step 8, \"All\" is selected."
     }
   ]
 }

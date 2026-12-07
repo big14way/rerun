@@ -69,11 +69,12 @@ The three it got wrong or that we do not count:
 - A public report where "Reproduced" was the right answer but for a reason that proves nothing (the words
   it looked for were in a hidden part of the page all along). We do not count it.
 
-After the count we fixed what caused the first and the third (the agent's instructions; checks now read
-only words a person can see; controls the page left unnamed take the name of their label) and ran those
-two reports again: both now come out right. The TodoMVC one still fails when run again: what that report
-describes is which filter is highlighted, and Rerun checks words, not highlights. Runs made after a fix
-are listed apart and are not in the 22.
+After the count we fixed what caused each of the three and ran those reports again; all three now come
+out right. The fixes: the agent's instructions on which way round a check goes; checks read only words a
+person can see; controls the page left unnamed take the name of their label; and a new check for which
+tab or filter is selected, because the TodoMVC report is about a filter that jumps back and no words on
+the page show that (it took two more runs: the first still failed). Runs made after a fix are listed
+apart in the results and are not in the 22.
 
 The full table, the steps the agent wrote for every report, how the public reports were chosen, and what
 went wrong are in [`proof/RESULTS.md`](proof/RESULTS.md) and [`proof/README.md`](proof/README.md).
@@ -113,6 +114,8 @@ press Enter
 wait 2
 bug if text "NaN"
 bug if no text "Order placed"
+bug if "All" is selected
+bug if "Completed" is not selected
 ```
 
 A name must match one thing on the page. If it matches several, the step fails and lists them; Rerun does
@@ -123,9 +126,8 @@ not guess.
 - Public web pages only. Pages behind a login are not supported.
 - A recorded run gets 14 seconds for its steps. Longer reports stop with "reached its time limit" and say
   at which step.
-- The check is words a person can see on the page. Bugs that are only visual (colour, layout, which tab is
-  highlighted) end as "Recorded, not checked", or as a wrong "Not reproduced" when the agent picks a check
-  that cannot see them.
+- A check is either words a person can see on the page, or which tab, filter or menu item is selected.
+  Bugs that are only visual (colour, layout) end as "Recorded, not checked".
 - The main page only: no iframes, no drag and drop, no file upload, no double-click.
 - One confirmation click per run. Jira asks for it before an agent changes a work item.
 
