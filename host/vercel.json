@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/shop",
+      "permanent": false
+    }
+  ],
   "functions": {
     "api/look.js": {
       "maxDuration": 60,

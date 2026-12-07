@@ -71,8 +71,9 @@ no settings page, no other app to install.
 
 **Without a Jira site:** the browser half runs on its own. The host tests start the demo shop on a local
 port and run real steps in a real browser (they check the results, they do not make videos). Needs
-Node 22 or later. The second line downloads Chrome for Testing into `/tmp/rerun-browser` (about 150 MB);
-to use a Chrome you already have, set `LOCAL_CHROME` to its path instead.
+Node 22; newer versions work too, and npm prints an engine warning. The second line downloads Chrome for
+Testing into `/tmp/rerun-browser` (about 400 MB on disk); to use a Chrome you already have, set
+`LOCAL_CHROME` to its path instead.
 
 ```
 git clone https://github.com/big14way/rerun && cd rerun/host && npm install

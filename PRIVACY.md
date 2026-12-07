@@ -13,7 +13,8 @@ One thing: the steps to replay. These are the page address written in the work i
 type and check there. They go to Rerun's browser host at `rerunhq.vercel.app`, which opens that public
 page in a browser, records the screen, and sends the recording back.
 
-The host only opens addresses that are written in the work item. It accepts calls only from this app
+Before calling the host, the app checks that the address is written in the work item. The host opens
+public web addresses only. It accepts calls only from this app
 (each call carries a token signed by Atlassian, which the host checks).
 
 ## What is kept
