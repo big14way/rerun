@@ -1,7 +1,10 @@
 # Rerun
 
-Assign a bug ticket to Rerun in Jira and it replays the reported steps in a real browser, then attaches the
-screen recording or says exactly where it could not reproduce.
+Rerun is a Rovo agent for software teams: assign it a bug ticket in Jira and it replays the reported steps
+in a real browser, then attaches the screen recording or says exactly where it could not reproduce.
+
+[Install it on a Jira site][install] · [The demo shop it is tested on](https://rerunhq.vercel.app/shop) ·
+[Results on 25 bug reports: 22 right](proof/RESULTS.md)
 
 A Forge app with a Rovo agent, built for Atlassian Codegeist 2026 (Apps for Software Teams, Best Agents).
 
@@ -10,6 +13,13 @@ A Forge app with a Rovo agent, built for Atlassian Codegeist 2026 (Apps for Soft
 A bug report arrives as a few lines of free text. Before anyone can fix it, somebody has to open the page,
 follow the steps and find out whether it still happens. Often it does not, or the steps are wrong, and that
 person's time is gone. Rerun does that first pass and leaves the evidence on the ticket.
+
+## What is different
+
+Bug recorders need a person to capture the bug while it happens. Rerun starts from the written report:
+nobody records anything, and it runs the steps instead of handing someone a test script to run. Its
+answer is one of five fixed results decided by code, with the recording attached, so a wrong "Reproduced"
+can be seen and counted (see [Does it work?](#does-it-work)).
 
 ## What it does
 
@@ -32,7 +42,10 @@ the result.
 
 ## Try it
 
-1. **[Install Rerun on your Jira site](https://developer.atlassian.com/console/install/7d8b74e9-a700-482b-b10d-934143a62846?signature=AYABeGt9RxgptK5CCWz12lV9Bv4AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVk7yVMoEAmT8Wy%2FdXXcDLQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKVg1MwzjcyYRFgS2wIBEIA7QyLhFT8MG45Kg97yQO%2FMgpBJxE0k%2BcCorTQJTADcYG5J5UCtDnTljBql3Al0V3g5K71lz%2FAqPoq5uoEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFlE0fwyOqH9eOOnlrgc%2BhaAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMh3xw603yE0q85ScnAgEQgDsyaVN2e4l4hznc68GLplgLmA%2FbnZlZzwUNFlVqRQwkd7tDx%2BJEYmiJzQa2eihQgSGBHoddwQiHEDU%2BUAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAX6XJ%2BCHYNVH4ShdpC4g0YsAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz89X8t2vRDoMyvJgECARCAO%2FAG2lG%2FQCgZrcO%2FY7Cc3BfeIV8jeInpYiDredzqh%2BYqs08ribzqPkvBXctiZlHqkhBxNi%2FLP%2BI9AtqfAgAAAAAMAAAQAAAAAAAAAAAAAAAAAEGKAzornev0k9eHPslmj5D%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKSt5ndSPsvwO5xn%2BWZx5HwVQY7paJKqF2CUB34V328Kweeq%2FEnb7Aj%2Fdw8dvOckXIdxEpurziBRlXMqAc9bEe4MAw%3D&product=jira)** (the site needs Rovo; you must be a site admin).
+You need a Jira Cloud site with Rovo, and to be a site admin on it. There is nothing to configure: no keys,
+no settings page, no other app to install.
+
+1. **[Install Rerun on your Jira site][install]** (the site needs Rovo; you must be a site admin).
    The install page asks you to pick the site and approve what the app may do: read and write Jira work
    items, and reach its browser host at `rerunhq.vercel.app`.
 2. Open the space you want to try it in, open Rovo chat, pick the **Rerun** agent and choose **File three
@@ -44,6 +57,26 @@ the result.
 5. Write your own bug against the demo shop, https://rerunhq.vercel.app/shop, or against any public web
    page, and give it to Rerun. The shop has ten bugs planted on purpose; they are marked `Seeded bug` in
    [`host/public/shop/shop.js`](host/public/shop/shop.js).
+
+**Without a Jira site:** the browser half runs on its own. The host tests start the demo shop on a local
+port and run real steps in a real browser (they check the results, they do not make videos). Needs
+Node 22 or later and Chrome or Chromium.
+
+```
+git clone https://github.com/big14way/rerun && cd rerun/host && npm install
+LOCAL_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm test
+```
+
+On Linux, set `LOCAL_CHROME` to `$(which chromium)` or `$(which google-chrome)`. You should see
+`pass 19`, `fail 0` in under a minute.
+
+The Forge app's own tests cover the check that an address is written in the work item:
+
+```
+cd ../app && npm install && npm test
+```
+
+You should see `pass 9`, `fail 0`.
 
 ## Does it work?
 
@@ -134,18 +167,37 @@ not guess.
 - The main page only: no iframes, no drag and drop, no file upload, no double-click.
 - One confirmation click per run. Jira asks for it before an agent changes a work item.
 
-## Run the tests
+## How this meets the Codegeist brief
 
-```
-cd host && npm install
-LOCAL_CHROME="/path/to/chrome-or-chromium" FFMPEG_PATH="$(which ffmpeg)" npm test
+| Requirement, in the rules' words | Where it is met |
+|---|---|
+| "build an app using Atlassian's Forge platform and integrate with at least one Atlassian product or platform capability" | [`app/manifest.yml`](app/manifest.yml): a Forge app for Jira with a Rovo agent. It reads the work item and writes the attachment and comment through the Jira REST API. |
+| "Provide access to an installation link" | [Installation link][install], step 1 of [Try it](#try-it). |
+| "Include all necessary instructions to get the app working properly in a judges environment" | [Try it](#try-it). The app has no configuration; the site needs Rovo. |
+| "Explain how your project meets the main technology requirement" | [What Atlassian's platform does here](#what-atlassians-platform-does-here). |
+| Category: Apps for Software Teams, "issue triage that actually understands what matters" | Reproducing a bug report is the first step of triage. See [The problem](#the-problem). |
+| Bonus: Best Agents, "a Forge app including the rovo:agent module" | One `rovo:agent` module (`rerun-agent`) and four `action` modules in [`app/manifest.yml`](app/manifest.yml). It works when assigned a work item and in Rovo chat. |
+| "not just a shallow wrapper or a single hardcoded demo path" | It runs on pages we did not write: 5 public reports from other projects' trackers are in the count. [`proof/RESULTS.md`](proof/RESULTS.md). |
+| "a credible, specific case for solving a real problem for a real audience" | [Does it work?](#does-it-work): 25 reports, expected results committed before the runs, misses listed. |
 
-cd ../app && npm install && npm test
-```
+### What Atlassian's platform does here
 
-The host tests start the demo shop on a local port and run real steps in a real browser.
+- **Rovo** reads the bug report and writes the steps, using Rovo's own model. Rerun has no model key of
+  its own; without Rovo there is nothing to turn a free-text report into steps.
+- **Rovo's confirmation step** is the one click before a run, and assigning a work item to the agent is
+  how a run starts.
+- **Forge functions** carry out the four actions and check that the address is written in the work item.
+- **Forge Remote** signs each call to the browser service; the service refuses any call that is not signed
+  for this app.
+- **Jira REST API** (`read:jira-work`, `write:jira-work`) is how the recording, the picture and the result
+  comment reach the work item, where the whole team sees them.
+
+Not done: pages behind a login, a Marketplace listing, and "Runs on Atlassian" (the browser runs on an
+outside server, so the app is not eligible for it).
 
 ## Built with
 
 Atlassian Forge (Rovo agent and actions, Forge Remote, Jira REST API), Node.js, Puppeteer with
 `@sparticuz/chromium`, ffmpeg, Vercel.
+
+[install]: https://developer.atlassian.com/console/install/7d8b74e9-a700-482b-b10d-934143a62846?signature=AYABeGt9RxgptK5CCWz12lV9Bv4AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVk7yVMoEAmT8Wy%2FdXXcDLQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKVg1MwzjcyYRFgS2wIBEIA7QyLhFT8MG45Kg97yQO%2FMgpBJxE0k%2BcCorTQJTADcYG5J5UCtDnTljBql3Al0V3g5K71lz%2FAqPoq5uoEAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFlE0fwyOqH9eOOnlrgc%2BhaAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMh3xw603yE0q85ScnAgEQgDsyaVN2e4l4hznc68GLplgLmA%2FbnZlZzwUNFlVqRQwkd7tDx%2BJEYmiJzQa2eihQgSGBHoddwQiHEDU%2BUAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAX6XJ%2BCHYNVH4ShdpC4g0YsAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz89X8t2vRDoMyvJgECARCAO%2FAG2lG%2FQCgZrcO%2FY7Cc3BfeIV8jeInpYiDredzqh%2BYqs08ribzqPkvBXctiZlHqkhBxNi%2FLP%2BI9AtqfAgAAAAAMAAAQAAAAAAAAAAAAAAAAAEGKAzornev0k9eHPslmj5D%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKSt5ndSPsvwO5xn%2BWZx5HwVQY7paJKqF2CUB34V328Kweeq%2FEnb7Aj%2Fdw8dvOckXIdxEpurziBRlXMqAc9bEe4MAw%3D&product=jira
