@@ -57,6 +57,7 @@ async function readTree(client) {
         value: node.value?.value === undefined ? undefined : String(node.value.value),
         disabled: flag('disabled') === true,
         checked: flag('checked'),
+        selected: flag('selected') === true || flag('pressed') === 'true' || flag('pressed') === true,
         backendId: node.backendDOMNodeId,
       });
     }
@@ -65,7 +66,57 @@ async function readTree(client) {
   }
   const named = new Set(out.filter((node) => !node.unnamed && CONTROL_ROLES.has(node.role)).map((node) => norm(node.name)));
   await borrowLabels(client, out.filter((node) => node.unnamed && node.backendId).slice(0, 40), named);
+  const chosen = await chosenIds(client);
+  for (const node of out) if (node.backendId && chosen.has(node.backendId)) node.selected = true;
   return out;
+}
+
+// The elements a page shows as the chosen one of a group: the current tab,
+// filter or menu item. Pages say this in different ways, so this reads the
+// standard marks and the class names almost everyone uses. Runs inside the
+// page.
+function chosenElements() {
+  const marked = document.querySelectorAll(
+    '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"], ' +
+      '.selected, .active, .current, .is-selected, .is-active, .is-current',
+  );
+  const out = [];
+  for (const el of marked) {
+    if (out.length >= 40) break;
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) continue;
+    out.push(el);
+    // The mark is often on the list item around the link or button.
+    if (el.matches('li, [role="presentation"], [role="none"]')) {
+      const inner = el.querySelector(':scope > a, :scope > button, :scope > [role="tab"], :scope > [role="link"]');
+      if (inner) out.push(inner);
+    }
+  }
+  return out;
+}
+
+async function chosenIds(client) {
+  const ids = new Set();
+  try {
+    const { result } = await client.send('Runtime.evaluate', {
+      expression: `(${chosenElements.toString()})()`,
+      objectGroup: 'rerun-chosen',
+    });
+    if (!result?.objectId) return ids;
+    const { result: props } = await client.send('Runtime.getProperties', { objectId: result.objectId, ownProperties: true });
+    await Promise.all(
+      props
+        .filter((prop) => /^\d+$/.test(prop.name) && prop.value?.objectId)
+        .map(async (prop) => {
+          const { node } = await client.send('DOM.describeNode', { objectId: prop.value.objectId });
+          if (node?.backendNodeId) ids.add(node.backendNodeId);
+        }),
+    );
+  } catch {
+    // Without the marks the run still works; only "is selected" checks need them.
+  } finally {
+    await client.send('Runtime.releaseObjectGroup', { objectGroup: 'rerun-chosen' }).catch(() => {});
+  }
+  return ids;
 }
 
 // The label a person would read as belonging to a control the page left
@@ -136,6 +187,7 @@ function listControls(tree, limit = 120) {
     if (total.get(key) > 1) line += ` number ${index}`;
     if (node.value !== undefined && node.value !== '' && EDIT_ROLES.has(node.role)) line += ` value "${node.value}"`;
     if (node.checked === 'true' || node.checked === true) line += ' (checked)';
+    if (node.selected) line += ' (selected)';
     if (node.disabled) line += ' (disabled)';
     return line;
   });
@@ -387,6 +439,22 @@ export async function runSteps(steps, { record = false, allowLocal = false, budg
         }
         await settle(page, Math.min(6000, left()));
         return `pressed ${step.key}`;
+      }
+      if (step.kind === 'check' && step.state === 'selected') {
+        // Is the named tab, filter or menu item the one shown as chosen?
+        const deadline = Date.now() + 1500;
+        let chosen;
+        for (;;) {
+          const node = pick(await readTree(client), step.name, { roles: CONTROL_ROLES, nth: step.nth });
+          chosen = node.selected === true || node.checked === 'true' || node.checked === true;
+          if (chosen !== step.absent || Date.now() >= deadline) break;
+          await sleep(200);
+        }
+        return {
+          bugSeen: step.absent ? !chosen : chosen,
+          already: false,
+          note: chosen ? `"${step.name}" is selected` : `"${step.name}" is not selected`,
+        };
       }
       if (step.kind === 'check') {
         const want = norm(step.value);

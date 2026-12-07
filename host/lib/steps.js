@@ -11,6 +11,8 @@ export const GRAMMAR = [
   'wait 2',
   'bug if text "words shown only when the bug happens"',
   'bug if no text "words that are missing when the bug happens"',
+  'bug if "Name of a tab, filter or menu item" is selected',
+  'bug if "Name of a tab, filter or menu item" is not selected',
 ].join('\n');
 
 export const MAX_STEPS = 20;
@@ -30,6 +32,10 @@ const RULES = [
   ],
   [/^press\s+([A-Za-z][A-Za-z0-9]*)$/i, (m) => ({ kind: 'press', key: keyName(m[1]) })],
   [/^wait\s+(\d+(?:\.\d+)?)(?:\s*(?:s|sec|seconds?))?$/i, (m) => ({ kind: 'wait', seconds: Math.min(Number(m[1]), 5) })],
+  [
+    new RegExp(`^bug\\s+if\\s+${Q}${ORDINAL}\\s+is\\s+(not\\s+)?(?:selected|highlighted|active)$`, 'i'),
+    (m) => ({ kind: 'check', state: 'selected', name: m[1], nth: num(m[2]), absent: Boolean(m[3]) }),
+  ],
   [new RegExp(`^bug\\s+if\\s+no\\s+text\\s+${Q}$`, 'i'), (m) => ({ kind: 'check', value: m[1], absent: true })],
   [new RegExp(`^bug\\s+if\\s+text\\s+${Q}$`, 'i'), (m) => ({ kind: 'check', value: m[1], absent: false })],
 ];

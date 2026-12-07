@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Filters and tabs</title>
+<style>.selected, .active > a, [aria-current] { font-weight: bold; border-bottom: 2px solid #c00; }</style>
+<h1>Filters and tabs</h1>
+<nav><ul>
+  <li class="active"><a href="#home">Home</a></li>
+  <li><a href="#docs">Docs</a></li>
+  <li><a href="#blog" aria-current="page">Blog</a></li>
+</ul></nav>
+<p id="filters">
+  <a href="#/all" class="selected">All</a>
+  <a href="#/active">Active</a>
+  <a href="#/completed">Completed</a>
+</p>
+<button id="clear">Clear completed</button>
+<script>
+  const links = [...document.querySelectorAll('#filters a')];
+  const choose = (link) => links.forEach((other) => other.classList.toggle('selected', other === link));
+  links.forEach((link) => link.addEventListener('click', () => choose(link)));
+  // The bug: clearing puts the filter back to All.
+  document.getElementById('clear').addEventListener('click', () => choose(links[0]));
+</script>

@@ -44,3 +44,14 @@ test('needs an address first', () => {
   assert.match(parseSteps('click "Go"').problem, /first step must be/);
   assert.match(parseSteps('').problem, /no steps/);
 });
+
+test('reads checks on which tab or filter is selected', () => {
+  const { steps } = parseSteps('open https://example.com\nbug if "All" is selected\nbug if "Completed" number 2 is not selected');
+  assert.deepEqual(
+    steps.slice(1).map(({ text, ...rest }) => rest),
+    [
+      { kind: 'check', state: 'selected', name: 'All', nth: undefined, absent: false },
+      { kind: 'check', state: 'selected', name: 'Completed', nth: 2, absent: true },
+    ],
+  );
+});

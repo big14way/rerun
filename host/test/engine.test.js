@@ -144,3 +144,20 @@ test('an unnamed control takes the name of the label that belongs to it', async 
   // The field inside this widget already answers to "Town": one match, not two.
   assert.equal(box.screen.controls.filter((line) => line.includes('"Town"')).length, 1, controls);
 });
+
+test('a check can ask which tab or filter is selected', async () => {
+  const stays = await go(['open SHOP/pages/tabs', 'click "Completed"', 'bug if "All" is selected']);
+  assert.equal(stays.verdict, 'not-reproduced', stays.summary);
+  assert.match(stays.summary, /"All" is not selected/);
+  const jumps = await go(['open SHOP/pages/tabs', 'click "Completed"', 'click "Clear completed"', 'bug if "All" is selected']);
+  assert.equal(jumps.verdict, 'reproduced', jumps.summary);
+  const other = await go(['open SHOP/pages/tabs', 'click "Completed"', 'click "Clear completed"', 'bug if "Completed" is not selected']);
+  assert.equal(other.verdict, 'reproduced', other.summary);
+  const controls = stays.screen.controls.join('; ');
+  assert.ok(controls.includes('link "Completed" (selected)'), controls);
+  assert.ok(controls.includes('link "Home" (selected)'), controls);
+  assert.ok(controls.includes('link "Blog" (selected)'), controls);
+  assert.ok(!controls.includes('link "Docs" (selected)'), controls);
+  const missing = await go(['open SHOP/pages/tabs', 'bug if "Archive" is selected']);
+  assert.equal(missing.verdict, 'could-not-run', missing.summary);
+});
