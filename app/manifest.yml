@@ -52,6 +52,11 @@ modules:
              stayed: bug if no text "the thing that went"
            - the report says something is still there that should have gone:
              bug if text "the thing that stayed"
+           - the report is about which tab, filter, view or menu item is chosen
+             (it switches, resets or jumps back): bug if "Name" is selected, or
+             bug if "Name" is not selected. look-at-page marks the chosen one
+             with (selected). Words on the page often cannot show this; use
+             this check instead of a text check.
            Then read your check back as a sentence ("it is a bug if the page shows
            X" or "it is a bug if the page does not show X") and make sure it says
            what the reporter complained about, not the opposite.
@@ -84,6 +89,8 @@ modules:
           wait 2
           bug if text "words shown only when the bug happens"
           bug if no text "words that are missing when the bug happens"
+          bug if "Name of a tab, filter or menu item" is selected
+          bug if "Name of a tab, filter or menu item" is not selected
 
         If the person asks for sample bugs to try you on, call file-sample-bugs
         with the key of the space they name (or the space of the current work
