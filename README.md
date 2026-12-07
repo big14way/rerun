@@ -40,6 +40,14 @@ can be seen and counted (see [Does it work?](#does-it-work)).
 The result is decided by code from what the browser saw. The model writes the steps; it does not decide
 the result.
 
+Rerun's comment on a work item (from the production install, 7 Dec 2026):
+
+![Rerun's comment: Reproduced, with each step ticked](docs/comment-reproduced.jpg)
+
+And when a report names a button the page does not have:
+
+![Rerun's comment: Could not run the steps, naming step 2](docs/comment-could-not-run.jpg)
+
 ## Try it
 
 You need a Jira Cloud site with Rovo, and to be a site admin on it. There is nothing to configure: no keys,
@@ -53,6 +61,9 @@ no settings page, no other app to install.
    creates three bug work items there, written against its public demo shop.
 3. Open the first one, click **Agents**, pick **Rerun**, and confirm once. In about a minute the work item
    has a video and a comment saying "Reproduced".
+   Nothing has to be switched on for this: on a site with Rovo, Jira lists an installed agent under
+   **Agents** and as an assignee. A newly installed agent can take a few minutes to show up; search for
+   it by name.
 4. Do the same on the other two. One says which step could not be run; the other says "Not reproduced".
 5. Write your own bug against the demo shop, https://rerunhq.vercel.app/shop, or against any public web
    page, and give it to Rerun. The shop has ten bugs planted on purpose; they are marked `Seeded bug` in
@@ -60,15 +71,16 @@ no settings page, no other app to install.
 
 **Without a Jira site:** the browser half runs on its own. The host tests start the demo shop on a local
 port and run real steps in a real browser (they check the results, they do not make videos). Needs
-Node 22 or later and Chrome or Chromium.
+Node 22 or later. The second line downloads Chrome for Testing into `/tmp/rerun-browser` (about 150 MB);
+to use a Chrome you already have, set `LOCAL_CHROME` to its path instead.
 
 ```
 git clone https://github.com/big14way/rerun && cd rerun/host && npm install
-LOCAL_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm test
+npx @puppeteer/browsers install chrome@stable --path /tmp/rerun-browser
+LOCAL_CHROME="$(find /tmp/rerun-browser -type f \( -name 'Google Chrome for Testing' -o -name chrome \) | head -1)" npm test
 ```
 
-On Linux, set `LOCAL_CHROME` to `$(which chromium)` or `$(which google-chrome)`. You should see
-`pass 19`, `fail 0` in under a minute.
+You should see `pass 19`, `fail 0` in under a minute.
 
 The Forge app's own tests cover the check that an address is written in the work item:
 
@@ -114,6 +126,11 @@ apart in the results and are not in the 22.
 
 The full table, the steps the agent wrote for every report, how the public reports were chosen, and what
 went wrong are in [`proof/RESULTS.md`](proof/RESULTS.md) and [`proof/README.md`](proof/README.md).
+
+[`proof/recordings/`](proof/recordings) has three recordings to look at without installing anything: the
+steps the agent wrote for shop reports S01, S08 and S16, run again by the live browser service on
+7 Dec 2026. The recordings from the count itself are attached to work items on our own Jira site, which
+is not public.
 
 ## How it is built
 
