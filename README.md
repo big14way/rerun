@@ -3,7 +3,8 @@
 Rerun is a Rovo agent for software teams: assign it a bug ticket in Jira and it replays the reported steps
 in a real browser, then attaches the screen recording or says exactly where it could not reproduce.
 
-[Install it on a Jira site][install] · [The demo shop it is tested on](https://rerunhq.vercel.app/shop) ·
+[Demo video (1:54)](https://youtu.be/CppjPIgqV2w) · [Install it on a Jira site][install] ·
+[The demo shop it is tested on](https://rerunhq.vercel.app/shop) ·
 [Results on 25 bug reports: 22 right](proof/RESULTS.md)
 
 A Forge app with a Rovo agent, built for Atlassian Codegeist 2026 (Apps for Software Teams, Best Agents).
@@ -190,6 +191,7 @@ not guess.
 | Requirement, in the rules' words | Where it is met |
 |---|---|
 | "build an app using Atlassian's Forge platform and integrate with at least one Atlassian product or platform capability" | [`app/manifest.yml`](app/manifest.yml): a Forge app for Jira with a Rovo agent. It reads the work item and writes the attachment and comment through the Jira REST API. |
+| "Include a demonstration video" under five minutes, "publicly visible on YouTube" | [Demo video, 1:54](https://youtu.be/CppjPIgqV2w). It shows the production install on a Jira site with Rovo. |
 | "Provide access to an installation link" | [Installation link][install], step 1 of [Try it](#try-it). |
 | "Include all necessary instructions to get the app working properly in a judges environment" | [Try it](#try-it). The app has no configuration; the site needs Rovo. |
 | "Explain how your project meets the main technology requirement" | [What Atlassian's platform does here](#what-atlassians-platform-does-here). |
